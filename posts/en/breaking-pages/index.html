@@ -4,13 +4,13 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width">
-        <title>Paged.js — </title>
+        <title>Paged.js — Breaking Pages</title>
         <script type="module">
         document.documentElement.classList.remove('no-js'); 
         document.documentElement.classList.add('js'); 
         </script>
         <meta name="description" content="">
-        <meta property="og:title" content=" — ">
+        <meta property="og:title" content="Breaking Pages — ">
         <meta property="og:description" content="">
         <meta property="og:image" content="">
         <meta property="og:image:alt" content="Image description">
@@ -356,8 +356,14 @@ start()
     <header>
         <h1 id="title">
             
-            
+            Breaking Pages
         </h1>
+        
+            <p class="meta">
+                written
+                by <span class="author">@julientaq</span>
+                on <time class="date">12/22/2026</time>
+            </p>
         
         
 
@@ -382,31 +388,23 @@ start()
                     
                 
             
-            <hr>
-<h2 id="title%3A-%22breaking-pages%22date%3A-2026-10-05draft%3A-trueauthor%3A-%22%40julientaq%22class%3Aintro%3A-%22ready-set-go%22" tabindex="-1">title: &quot;Breaking Pages&quot;<br>
-date: 2026-10-05<br>
-draft: true<br>
-author: &quot;@julientaq&quot;<br>
-class:<br>
-intro: &quot;Ready Set Go&quot;</h2>
-<p>Hi folks.</p>
+            <p>Hi folks.</p>
 <p>First, very quickly, before we get to the good news, we’d like to offer our apologies for the silence. Life has been quite complicated for us for a while (especially for me with much more doctors and hospitals involved than what we would have preferred). The results of all that is less time to work on paged.js. Thus, we decided to spend as much of it on paged.js, leaving the communication about it a bit low.</p>
-<p>This is a good moment to try and change that equation, so let’s have a look to what’s in store, and about to be release as alpha.</p>
+<p>This is a good moment to try and change that equation, so let’s have a look to what’s in store as we move to a new alpha release.</p>
 <h2 id="alpha%2C-beta%2C-1.0%2C-legacy%2C-where-the-wilds-things-are" tabindex="-1">alpha, beta, 1.0, legacy, where the wilds things are</h2>
-<p>Some of you have decided to put up the bravery and jump on the 0.5beta, but most of the work we've seen around use  version 0.4.3 (latest) available on npm with a simple <code>npm install</code>.</p>
-<p>So, event though 0.4.3 is the most common version of paged.js, the <code>main</code> branch on the github repo is the source for paged.js 0.5beta2, which comes with a couple of breaking changes. Most of those came from a huge commit by @NigelCunningham, with the goal of better support for tables, and, by doing so, the possibility to have a better system for multiple break points. After testing it a bit we decided to make it the beta, and we made the mistake of making this beta the new <code>main</code> branch, rendering it quite hard to update paged.js 0.4.3. While we keep working on this beta, giving the breaking changes, we do not expect to make it the latest version.</p>
-<p>That’s this weird state we are in right now: two versions of paged.js, each of them doing some things better than the other. And somehow this was ok, thanks to the handlers or the hooks, this decision that Fred made years ago, when he thought that a library like this one should allow arbitrary code, without having to rewrite everything.</p>
-<p>Many of the amazing projects you can find out there using paged.js are the result of people making their own hooks. Extending the functionality of paged.js, for example to make things more visually pleasing, or to be more accurate in terms of microtypography.</p>
-<p>But this situation of multiple versions of paged.js can’t last long. If we want to push #CSSPrint forward, making it a system instead of a process at the edge of publishing, we need more: we need a way to do much more than what the specs allow us to do.</p>
-<p>With the friendly folks of <a href="http://weasyprint.com">weasyprint</a>, we started to think of a way to incubate more options, more tools, and it’s time paged.js get to that point.</p>
-<p>So here we are, at the edge of what could be the next set of tools to design for print, inside browsers.</p>
+<p>A big thanks to everyone who decided to put up the bravery and jump on the 0.5-beta versions, while the version 0.4.3 remained the latest available on npm with a simple <code>npm install</code>.</p>
+<p>The <code>main</code> branch has been the active source of updates for paged.js, with the latest being 0.5beta2. After about 3 years on v0.4, we have moved v0.5 out of beta and <code>0.5.0</code> is now the latest release. This comes with a couple of breaking changes however. Many of those came from a huge commit by @NigelCunningham, with the goal of better support for tables, and, by doing so, the possibility to have a better system for multiple break points.</p>
+<p>That delay has put the releases in weird state right now: the v0.5 has just been released but we have a rebuilt v1.0 that moved into alpha and that we are excited to tell you more about.</p>
+<p>But this situation of multiple versions of paged.js can’t last long.</p>
 <h2 id="a-game-of-changes" tabindex="-1">A game of changes</h2>
-<p>Before jumping in, there are a couple of important things to say.</p>
+<p>If we want to push #CSSPrint forward, making it a system instead of a process at the edge of publishing, we need more: we need a way to do much more than what the specs allow us to do. Many of the amazing projects you can find out there using paged.js are the result of people making their own hooks. Extending the functionality of paged.js, for example to make things more visually pleasing, or to be more accurate in terms of microtypography.</p>
+<p>With the friendly folks of <a href="http://weasyprint.com">weasyprint</a>, we started to think of a way to incubate more options, more tools, and it’s time paged.js get to that point.</p>
+<p>So here we are, at the edge of what could be the next set of tools to design for print, inside browsers. Before jumping in, there are a couple of important things to say.</p>
 <p>Paged.js update will be transparent for people who simply used the polyfill, <em>ie</em> people not making complex custom hooks and scripts to render pages how they need. If you only used CSS to make your layout, you should be fine.</p>
-<p>If you’re running an old project through a new version of paged.js and compare the resulting PDF (or restructured HTML) you’ll spot differences. Not only because paged.js changed, but also because the underlying Operating Systems, browsers,  graphics libraries and even fonts might have changed too. One of the problem with web2print, is that the PDF (or restructured HTML) is but a snapshot made with a specific set of tools and environment. So if you want to use a specific version of paged.js and other dependencies, make sure you keep the right version for any of them in your source code.</p>
+<p>If you’re running an old project through a new version of paged.js and compare the resulting PDF (or restructured HTML) you’ll spot differences. Not only because paged.js changed, but also because the underlying Operating Systems, browsers, graphics libraries and even fonts might have changed too. One of the problem with web2print, is that the PDF (or restructured HTML) is but a snapshot made with a specific set of tools and environment. So if you want to use a specific version of paged.js and other dependencies, make sure you keep the right version for any of them in your source code.</p>
 <h2 id="about-paged.js" tabindex="-1">About paged.js</h2>
-<p>Right now, the development of the new Paged.js is on a branch called <code>pagedNG</code>. This will soon be merged into the main branch. Paged.js beta will be moved into its own branch (called 0.5) from where only maintenance and merge request from the contributors will be done.</p>
-<p>Releases will still be NPM releases, and you’ll still be able to work with all the versions of paged.js, <a href="http://unpkg.com">unpkg.com</a> will still give you the version you need.</p>
+<p>Paged.js v0.5 is moved into its own branch (called 0.5) from where only maintenance and merge request from the contributors will be done. Releases will still be NPM releases, and you’ll still be able to work with all the versions of paged.js, <a href="http://unpkg.com">unpkg.com</a> will still give you the version you need.</p>
+<p>The main branch will be for the continued development of the new paged.js v1.0.</p>
 <h2 id="chan-chan-chan-chan-changes" tabindex="-1">Chan chan chan chan changes</h2>
 <p>Until now paged.js has worked as one giant script in which three major tasks can be recognized:</p>
 <ol>
@@ -414,20 +412,20 @@ intro: &quot;Ready Set Go&quot;</h2>
 <li>find where and how to break the content between pages;</li>
 <li>render the output as a paginated preview in the browser, ready for print.</li>
 </ol>
-<p>Now, we decided to divide those into three different modules, that you should be able to use indepently.</p>
+<p>Now, we decided to divide those into three different modules, that you should be able to use independently.</p>
 <h2 id="api-changes%2C-backwards-compatibility" tabindex="-1">API Changes, backwards compatibility</h2>
-<p>The new architecture, especially the fragmaintainers library, might introduce API changes. We'd like to understand how people have used and adjusted paged.js through the hooks and handlers. Therefor we'd like to collect projects we can use to test the new architecture.</p>
-<p>If you've made your own handlers using paged.js'hooks, we’re eager to learn what you were doing and how to find out how to make it work better with the new set of methods, and hooks and moments.</p>
+<p>The new architecture, especially the fragmaintainers library, has introduced API changes. We'd like to understand how people have used and adjusted paged.js through the hooks and handlers. Therefore, we'd like to collect projects we can use to test the new architecture.</p>
+<p>If you've made your own handlers using paged.js' hooks, we’re eager to learn what you were doing and how to find out how to make it work better with the new set of methods, and hooks and moments.</p>
 <p>Please send a mail to <a href="mailto:contact@pagedjs.org">contact@pagedjs.org</a> and let’s discuss how we can help you get an understanding of this new system.</p>
-<p>In the meantime, let’s have a look at those updates</p>
+<p>In the meantime, let’s have a look at those updates.</p>
 <h3 id="css-transformers" tabindex="-1">CSS transformers</h3>
 <p>One of the most magical things a developer can feel when working for the web, or for a browser, is how resilient and permissive it is. A CSS stylesheet will always be read by the browser, and it will always try to make the most of what it finds. You made a mistake in your code? An expected property or value? Don’t worry, it will simply ignore that line, and keep working with the rest of the code. I would be quite surprised if the majority of CSS files on the web doesn’t come with a bunch of typos.</p>
 <p>To be able to do that, the browser runs the stylesheet through some kind of validation system. If a CSS property or a value doesn’t match the implemented specs, it is ignored. The browser only processes what it understands, it’s brilliant.</p>
 <p>Until you want to use CSS that the browser doesn’t support yet. The <a href="https://developer.mozilla.org/en-US/docs/Web/API/CSS_Object_Model">CSSOM Api</a> allows to inspect and modify CSS using javascript. It gives access to the CSS that is applied on a page, but also allows to parse a string of CSS code. However, declarations or rules that have been ignored, or dropped, due to lack of support or bad syntax are not available through this API. This causes issues for Paged.js since the whole point of the library is to support unsupported specs.</p>
 <p>Like <a href="https://www.w3.org/TR/css-gcpm-3/#footnote-area"><code>@footnote</code></a>. If you try to declare a footnote area within a <code>@page</code> rule, the whole <code>@page</code> will be removed from your stylesheet. Since a couple of years, we got the luxury of having access to custom properties, that we often badly called CSS variables. They are much more than that, as they can be used as variables, but also as custom CSS properties the browser will accept in the codebase.</p>
-<p>Currently Paged.js uses <a href="https://github.com/csstree/csstree">CSSTree</a> to parse CSS indepently from the browser. For maintainability we've been looking for ways to replace it with native API's.</p>
+<p>Currently Paged.js uses <a href="https://github.com/csstree/csstree">CSSTree</a> to parse CSS independently from the browser. For maintainability we've been looking for ways to replace as much of that as possible with native API's.</p>
 <p><code>CSS Transformer</code> is a library that can read any CSS, and replace parts of it with supported CSS syntax using several strategies: change class names, rename properties, values, generate custom properties and so on. Within paged.js it will act as a preprocessor transforming unsupported syntax into CSS which can be accessed later in the process through CSSOM.</p>
-<p>We’re making it available as a standalone library. For now it is the last place where CSSTree will be used in paged.js, as we’re working now with the CSSStylesheets objects from the browser.</p>
+<p>We’re making it available as a standalone library at <code>@pagedjs/css-transformer</code>. For now it is the last place where CSSTree will be used in paged.js, as we’re working now with the CSSStylesheets objects from the browser.</p>
 <p>Check the code here: <a href="https://github.com/pagedjs/css-transformer">https://github.com/pagedjs/css-transformer</a></p>
 <hr>
 <h3 id="fragmentainers" tabindex="-1">Fragmentainers</h3>
@@ -436,13 +434,12 @@ intro: &quot;Ready Set Go&quot;</h2>
 <p>As mentioned before in this post the commit by @NigelCunningham introduces multiple breakpoints: It makes paged.js aware some elements are rendered next to each other rather than below each other. Put differently an element might be rendered next to an element that has been defined earlier in the HTML-file. In a <code>&lt;table&gt;</code> for example, but also when using CSS Grid, flexbox or <code>position: float</code>. So far, paged.js assumed a single flow content. As soon as it detected content overflowing the page boundaries it would close the page and start a new one. Yielding in broken tables and widowed <code>floats</code>.</p>
 <p>The <code>fragmentainers</code> library is a Javascript fragmentation engine to split content across bounded containers (fragmentainers). It implements the CSS Fragmentation model and CSS Paged Media breaks, inspired by browser layout engines internal block fragmentation architecture. The library allows for different layout algorithms and comes with support for tables, flexbox and CSS Grid.</p>
 <p>In addition it allows users to define their own. For example to create chained blocks, that would allow content to flow from one to another, without them being pages by default. Think of it as an update of what the CSS regions could have been. This is now the library paged.js uses in the background, where each block is a page. But this can be quite more: we need to think of a way to provide options for this in CSS. We really need to think about how we could made specifications for this.</p>
-<p>Paged.js will use that fragmentainers library to define the content of each pages.</p>
+<p>Paged.js will use that <code>@pagedjs/fragmentainers</code> library to define the content of each pages.</p>
 <p>Check the code here: <a href="https://github.com/pagedjs/fragmentainers">https://github.com/pagedjs/fragmentainers</a></p>
 <h3 id="the-paged-page-web-component" tabindex="-1">The paged-page web-component</h3>
-<p>We already talked about it in length <a href="/posts/en/successfully-published-@pagedjspaged-page/">in the previous post</a>, but let’s say that paged.js has now made it the barebone of any page generated.</p>
-<p>You can check the code here: <a href="https://github.com/pagedjs/css-transformer">https://github.com/pagedjs/css-transformer</a></p>
+<p>We already talked about it in length <a href="/posts/en/successfully-published-@pagedjspaged-page/">in the previous post</a>, but let’s say that paged.js has now made it the barebone of any page generated. This is moving into the main paged.js package available to import as <code>paged/components</code> .</p>
 <h2 id="so-now%2C" tabindex="-1">So now,</h2>
-<p>We’re looking for beta testers.</p>
+<p>We’re looking for alpha testers.</p>
 <p>If you wanna join, get on the train by sending <a href="contact@pagedjs.org">an email</a> or join the matrix <a href="https://matrix.to/#/!MXyruBjIrFRrfsyMDV:matrix.org?via=matrix.org">https://matrix.to/#/!MXyruBjIrFRrfsyMDV:matrix.org?via=matrix.org</a></p>
 <p>Let’s get started (again)</p>
 

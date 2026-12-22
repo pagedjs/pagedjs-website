@@ -324,8 +324,8 @@
 
     {
     "src": "./src/content/en/journal/2026-10-05-breaking-pages.md",
-    "link": "/posts/en/undefined/",
-    
+    "link": "/posts/en/breaking-pages/",
+    "unit": "Breaking Pages",
     "langs": [
     {"en": true}
     ]},
