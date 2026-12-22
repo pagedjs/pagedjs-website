@@ -1,6 +1,11 @@
 ---
-
-## title: "Breaking Pages" date: 2026-10-05 draft: true author: "@julientaq" class: intro: "Ready Set Go"
+title: "Breaking Pages"
+date: 2026-12-22
+draft: false
+author: "@julientaq"
+class:
+intro: "Ready Set Go"
+---
 
 Hi folks.
 
@@ -12,7 +17,7 @@ This is a good moment to try and change that equation, so let’s have a look to
 
 A big thanks to everyone who decided to put up the bravery and jump on the 0.5-beta versions, while the version 0.4.3 remained the latest available on npm with a simple `npm install`.
 
-The `main` branch has been the active source of updates for paged.js, with the latest being 0.5beta2.  After about 3 years on v0.4, we have moved v0.5 out of beta and `0.5.0` is now the latest release. This comes with a couple of breaking changes however. Many of those came from a huge commit by @NigelCunningham, with the goal of better support for tables, and, by doing so, the possibility to have a better system for multiple break points.
+The `main` branch has been the active source of updates for paged.js, with the latest being 0.5beta2. After about 3 years on v0.4, we have moved v0.5 out of beta and `0.5.0` is now the latest release. This comes with a couple of breaking changes however. Many of those came from a huge commit by @NigelCunningham, with the goal of better support for tables, and, by doing so, the possibility to have a better system for multiple break points.
 
 That delay has put the releases in weird state right now: the v0.5 has just been released but we have a rebuilt v1.0 that moved into alpha and that we are excited to tell you more about.
 
@@ -26,9 +31,9 @@ With the friendly folks of [weasyprint](http://weasyprint.com), we started to th
 
 So here we are, at the edge of what could be the next set of tools to design for print, inside browsers. Before jumping in, there are a couple of important things to say.
 
-Paged.js update will be transparent for people who simply used the polyfill, *ie* people not making complex custom hooks and scripts to render pages how they need. If you only used CSS to make your layout, you should be fine.
+Paged.js update will be transparent for people who simply used the polyfill, _ie_ people not making complex custom hooks and scripts to render pages how they need. If you only used CSS to make your layout, you should be fine.
 
-If you’re running an old project through a new version of paged.js and compare the resulting PDF (or restructured HTML) you’ll spot differences. Not only because paged.js changed, but also because the underlying Operating Systems, browsers,  graphics libraries and even fonts might have changed too. One of the problem with web2print, is that the PDF (or restructured HTML) is but a snapshot made with a specific set of tools and environment. So if you want to use a specific version of paged.js and other dependencies, make sure you keep the right version for any of them in your source code.
+If you’re running an old project through a new version of paged.js and compare the resulting PDF (or restructured HTML) you’ll spot differences. Not only because paged.js changed, but also because the underlying Operating Systems, browsers, graphics libraries and even fonts might have changed too. One of the problem with web2print, is that the PDF (or restructured HTML) is but a snapshot made with a specific set of tools and environment. So if you want to use a specific version of paged.js and other dependencies, make sure you keep the right version for any of them in your source code.
 
 ## About paged.js
 
