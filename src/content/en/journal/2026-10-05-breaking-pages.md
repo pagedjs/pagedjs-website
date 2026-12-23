@@ -105,6 +105,6 @@ We already talked about it in length [in the previous post](/posts/en/successful
 
 We’re looking for alpha testers.
 
-If you wanna join, get on the train by sending [an email](contact@pagedjs.org) or join the matrix <https://matrix.to/#/!MXyruBjIrFRrfsyMDV:matrix.org?via=matrix.org>
+If you wanna join, get on the train by sending [an email](contact@pagedjs.org) or join the matrix [https://matrix.to/#/!yvXIwiIjybIgxBkMcv:matrix.org]
 
 Let’s get started (again)
