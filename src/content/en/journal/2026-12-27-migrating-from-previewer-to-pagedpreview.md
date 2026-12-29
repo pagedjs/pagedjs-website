@@ -85,4 +85,4 @@ Custom handlers in the Paged.js alpha are still implemented by subclassing `Hand
 
 The `beforePreview` and `afterPreview` hooks remain the same and are still asynchronous. These are available in `PagedConfig` as “before” and “after”. All other handlers now execute synchronously to enable hooking into CSS transformation, source preparation, measurement, layout passes, and `<paged-page>` rendering.
 
-We’ll go into more detail on creating and migrating handlers in the next article, but the Fragmentainers documentation catalogues the available hooks.
+We’ll go into more detail on creating and migrating handlers in the next article, but the [Fragmentainers documentation catalogues the available hooks](https://github.com/pagedjs/fragmentainers/blob/main/docs/handlers.md).
