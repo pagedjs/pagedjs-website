@@ -1,9 +1,7 @@
 ---
 title: "Migrating from Previewer to PagedPreview in Paged.js 1.0 Alpha"
 date: 2026-12-27
-draft: true
-permalink: false
-eleventyExcludeFromCollections: true
+draft: false
 author: "@fchasen"
 intro: "In the 1.0 alpha for Paged.js, we replaced `Previewer` with `PagedPreview` as the class that runs the pagination and rendering."
 ---
