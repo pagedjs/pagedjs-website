@@ -229,6 +229,25 @@ start()
                 
             
                 
+            
+                
+            
+                
+                    
+                    
+                        
+                        
+                        
+                        
+                            
+                                
+                            
+                        
+                        
+                    
+                
+            
+                
                     
                     
                         <li class="">
@@ -249,6 +268,12 @@ start()
                 
             
                 
+            
+                
+            
+                
+            
+                
                     
                     
                         
@@ -263,6 +288,14 @@ start()
                     
                 
             
+                
+                    
+                    
+                        <li class="">
+                            <a href="/en/journal/">Journal</a>
+                        </li>
+                        
+                    
                 
             
                 
@@ -281,35 +314,6 @@ start()
                         <li class="">
                             <a href="/en/examples/">examples</a>
                         </li>
-                        
-                    
-                
-            
-                
-            
-                
-            
-                
-                    
-                    
-                        <li class="">
-                            <a href="/en/journal/">Journal</a>
-                        </li>
-                        
-                    
-                
-            
-                
-                    
-                    
-                        
-                        
-                        
-                        
-                            
-                                
-                            
-                        
                         
                     
                 
@@ -3637,6 +3641,86 @@ I got the luxury of getting into cssPrint using book.js, a project founded by Ad
     "permalink": "/posts/en/breaking-pages/",
     "tags": "",
     "title": "Breaking Pages"
+    }
+    ,
+{
+    "content": "&lt;p&gt;Avec la version 1.0 alpha de Paged.js, &lt;code&gt;PagedPreview&lt;/code&gt; a remplacé &lt;code&gt;Previewer&lt;/code&gt; en tant que chef d’orchestre.&lt;/p&gt;
+&lt;p&gt;Si vous utilisez le Polyfill, tout va bien, vous n’aurez rien à changer. Si vous lancez vous-même la prévisualisation, il y a quelques étapes à mettre à jour.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;PagePreview&lt;/code&gt; a remplacé les modules du &lt;code&gt;Previewer&lt;/code&gt; : la préparation des feuilles de styles (on passe du &lt;code&gt;Polisher&lt;/code&gt; à &lt;code&gt;PrintStyleSheet&lt;/code&gt;), la gestion du contenu à paginer (au revoir &lt;code&gt;Chunker&lt;/code&gt; bonjour &lt;code&gt;Paginator&lt;/code&gt;) et la mise à l’écran des pages à l’écran (en utilisant les composants web &lt;code&gt;paged-page&lt;/code&gt;).&lt;/p&gt;
+&lt;p&gt;Le pagedPreview a deux modes, qui acceptent tous les deux les mêmes arguments :&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;PagedPreview.preview()&lt;/code&gt; présente les pages en groupes à mesure que la mise en page se produit.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;PagedPreview.render()&lt;/code&gt; attend que tous les calculs de mise en page soit terminés avant d’afficher toutes les pages d’un coup.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Les deux méthodes paginent le contenu de la même façon, si ce n’est que &lt;code&gt;preview&lt;/code&gt; essaie de garder la page réactive alors que &lt;code&gt;render&lt;/code&gt; va mettre en page le plus vite possible, quitte à saturer la capacité de calcul de la machine (ça sonne plus effrayant que ça n’est réellement, paged.js est plutôt efficace sur cette question).&lt;/p&gt;
+&lt;h2 id=&quot;cr%C3%A9er-une-preview&quot; tabindex=&quot;-1&quot;&gt;Créer une &lt;em&gt;preview&lt;/em&gt;&lt;/h2&gt;
+&lt;p&gt;Comme pour paged.js 0.5, &lt;code&gt;preview()&lt;/code&gt; spécifie la source, les feuilles de styles et la destination. Seul l’import and le constructeur ont besoin de changer pour &lt;code&gt;PagedPreview&lt;/code&gt;.&lt;/p&gt;
+&lt;pre class=&quot;language-js&quot;&gt;&lt;code class=&quot;language-js&quot;&gt;&lt;span class=&quot;token keyword&quot;&gt;import&lt;/span&gt; &lt;span class=&quot;token punctuation&quot;&gt;{&lt;/span&gt; PagedPreview &lt;span class=&quot;token punctuation&quot;&gt;}&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;from&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;pagedjs&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span class=&quot;token keyword&quot;&gt;const&lt;/span&gt; book &lt;span class=&quot;token operator&quot;&gt;=&lt;/span&gt; document&lt;span class=&quot;token punctuation&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;token function&quot;&gt;querySelector&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token string&quot;&gt;&quot;#book&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;br&gt;&lt;span class=&quot;token keyword&quot;&gt;const&lt;/span&gt; target &lt;span class=&quot;token operator&quot;&gt;=&lt;/span&gt; document&lt;span class=&quot;token punctuation&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;token function&quot;&gt;querySelector&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token string&quot;&gt;&quot;#preview&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;br&gt;&lt;span class=&quot;token keyword&quot;&gt;const&lt;/span&gt; previewer &lt;span class=&quot;token operator&quot;&gt;=&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;new&lt;/span&gt; &lt;span class=&quot;token class-name&quot;&gt;PagedPreview&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span class=&quot;token keyword&quot;&gt;await&lt;/span&gt; previewer&lt;span class=&quot;token punctuation&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;token function&quot;&gt;preview&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;book&lt;span class=&quot;token punctuation&quot;&gt;.&lt;/span&gt;content&lt;span class=&quot;token punctuation&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;token function&quot;&gt;cloneNode&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token boolean&quot;&gt;true&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token punctuation&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;token string&quot;&gt;&quot;book.css&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; target&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Dans cet exemple le contenu est contenu dans un &lt;code&gt;&amp;lt;template&amp;gt;&lt;/code&gt;, de manière à ne pas être visible en dehors de la pagination.&lt;/p&gt;
+&lt;pre class=&quot;language-html&quot;&gt;&lt;code class=&quot;language-html&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;template&lt;/span&gt; &lt;span class=&quot;token attr-name&quot;&gt;id&lt;/span&gt;&lt;span class=&quot;token attr-value&quot;&gt;&lt;span class=&quot;token punctuation attr-equals&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;book&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;	&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;h1&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;Loomings&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;h1&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;	&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;p&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;Call me Ishmael.&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;p&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;template&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;div&lt;/span&gt; &lt;span class=&quot;token attr-name&quot;&gt;id&lt;/span&gt;&lt;span class=&quot;token attr-value&quot;&gt;&lt;span class=&quot;token punctuation attr-equals&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;preview&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;div&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Les pages deviennent visibles en tant qu’enfants du composant web &lt;code&gt;paged-preview&lt;/code&gt;&lt;/p&gt;
+&lt;pre class=&quot;language-html&quot;&gt;&lt;code class=&quot;language-html&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;paged-preview&lt;/span&gt; &lt;span class=&quot;token attr-name&quot;&gt;id&lt;/span&gt;&lt;span class=&quot;token attr-value&quot;&gt;&lt;span class=&quot;token punctuation attr-equals&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;preview&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;paged-preview&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Comme pour le 0.5, on peut appeler &lt;code&gt;previewer.preview()&lt;/code&gt; sans aucun argument pour mettre en page le contenu de &lt;code&gt;document.body&lt;/code&gt; en utilisant les feuilles de styles appelées par le document.&lt;/p&gt;
+&lt;h2 id=&quot;le-composant-web-%3Cpaged-preview%3E&quot; tabindex=&quot;-1&quot;&gt;Le composant web &lt;code&gt;&amp;lt;paged-preview&amp;gt;&lt;/code&gt;&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;PagedPreview&lt;/code&gt; est aussi un &lt;em&gt;web-componant&lt;/em&gt; utilisable directement dans le HTML en plaçant un &lt;code&gt;&amp;lt;paged-preview&amp;gt;&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Il paginera automatiquement le contenu ajouté dans un &lt;code&gt;&amp;lt;template&amp;gt;&lt;/code&gt; enfant, comme ceci :&lt;/p&gt;
+&lt;pre class=&quot;language-html&quot;&gt;&lt;code class=&quot;language-html&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;script&lt;/span&gt; &lt;span class=&quot;token attr-name&quot;&gt;type&lt;/span&gt;&lt;span class=&quot;token attr-value&quot;&gt;&lt;span class=&quot;token punctuation attr-equals&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;module&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token script&quot;&gt;&lt;span class=&quot;token language-javascript&quot;&gt;&lt;br&gt;  &lt;span class=&quot;token keyword&quot;&gt;import&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;pagedjs&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;br&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;script&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;paged-preview&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;  &lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;template&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;    &lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;article&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;      &lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;h1&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;Chapter One&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;h1&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;      &lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;p&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;It was a quiet morning.&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;p&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;    &lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;article&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;  &lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;template&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;paged-preview&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Autre changement important, l’élement &lt;code&gt;&amp;lt;paged-preview&amp;gt;&lt;/code&gt; déclenche des événements tout au long de la pagination que l’on peut atteindre en utilisant de classiques &lt;code&gt;addEventListener&lt;/code&gt;:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;rendering&lt;/code&gt; - Le process de paginatino a démarré, et l’élément preview exiset.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;page&lt;/code&gt; - La preview vient d’ajouter une page au document. &lt;code&gt;event.detail&lt;/code&gt; contient les objets &lt;code&gt;page&lt;/code&gt;, &lt;code&gt;fragmentainer&lt;/code&gt;, et &lt;code&gt;fragment&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;pagechange&lt;/code&gt; - Une page a été mise à jour. Dans le cas où une page a été supprimé, &lt;code&gt;fragmentainer&lt;/code&gt; et &lt;code&gt;fragment&lt;/code&gt; sont &lt;code&gt;null&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;rendered&lt;/code&gt; - La pagination est terminée et toutes les pages sont visibles.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;enregistrer-un-handler-(ou-un-hook)&quot; tabindex=&quot;-1&quot;&gt;Enregistrer un &lt;em&gt;Handler&lt;/em&gt; (ou un &lt;em&gt;Hook&lt;/em&gt;)&lt;/h2&gt;
+&lt;p&gt;Les &lt;code&gt;hooks&lt;/code&gt; customs dans paged.js alpha sont toujours implémentés par la sous classe &lt;code&gt;Handler&lt;/code&gt; et leur classes sont enregistrées avec &lt;code&gt;registerHandlers()&lt;/code&gt;, mais les &lt;em&gt;callbacks&lt;/em&gt; ne sont plus compatibles avec les nouvelles méthodes de fragmentation.&lt;/p&gt;
+&lt;p&gt;Les hooks &lt;code&gt;beforePreview&lt;/code&gt; et &lt;code&gt;afterPreview&lt;/code&gt; sont les mêmes, toujours asynchrones. Ils sont aussi disponibles avec &lt;code&gt;PagedConfig&lt;/code&gt; en tant que &lt;code&gt;before&lt;/code&gt; et &lt;code&gt;after&lt;/code&gt;. Tous les autres handlers s’exécutent maintenant de manières synchrones pour permettre la manipulation et transformation des CSS, la préparation des sources, les mesurent, les tentatives de &lt;em&gt;layout&lt;/em&gt;, et le rendu &lt;code&gt;&amp;lt;paged-page&amp;gt;&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Nous verrons en détail comment créer des &lt;em&gt;handlers&lt;/em&gt; dans les articles futurs, mais si votre patience est déjà bien entamée, &lt;a href=&quot;https://github.com/pagedjs/fragmentainers/blob/main/docs/handlers.md&quot;&gt;la documentation du Fragmentainer catalogue déjà les &lt;em&gt;hooks&lt;/em&gt; disponibles&lt;/a&gt;.&lt;/p&gt;
+",
+    "intro": "Dans Paged.js 1.0 alpha, nous avons remplacé le Previewer par PagedPreview. Un petit tour du propriétaire de comment tout ça fonctionne.",
+    "permalink": "/posts/fr/migrer-depuis-le-previewer-vers-pagedpreview/",
+    "tags": "",
+    "title": "Migrer depuis le Previewer vers PagedPreview"
+    }
+    ,
+{
+    "content": "&lt;p&gt;In the 1.0 alpha for Paged.js, we replaced &lt;code&gt;Previewer&lt;/code&gt; with &lt;code&gt;PagedPreview&lt;/code&gt; as the class that runs the pagination and rendering.&lt;/p&gt;
+&lt;p&gt;If you only use the polyfill, there is nothing to change, but if you are managing the preview process yourself, some updates are required.&lt;/p&gt;
+&lt;p&gt;Like the previous Previewer, PagedPreview prepares the print stylesheets (was &lt;code&gt;Polisher&lt;/code&gt;, now &lt;code&gt;PrintStyleSheet&lt;/code&gt;), passes content to be paginated (was &lt;code&gt;Chunker&lt;/code&gt;, now &lt;code&gt;Paginator&lt;/code&gt;) and inserts the resulting pages into the document (now as &lt;code&gt;paged-page&lt;/code&gt; elements).&lt;/p&gt;
+&lt;p&gt;It has two modes, which both take the same arguments:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;PagedPreview.preview()&lt;/code&gt; displays pages in batches as layout progresses and updates them if the layout changes.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;PagedPreview.render()&lt;/code&gt; waits until layout is complete and inserts all the pages at once.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Both methods paginate the same way, but preview keeps the page responsive while render runs as fast as possible, which saturates the main thread.&lt;/p&gt;
+&lt;h2 id=&quot;creating-a-preview&quot; tabindex=&quot;-1&quot;&gt;Creating a preview&lt;/h2&gt;
+&lt;p&gt;Just as in Paged.js 0.5, &lt;code&gt;preview()&lt;/code&gt; specifies the source, the stylesheets and the destination. Only the import and constructor need to change to &lt;code&gt;PagedPreview&lt;/code&gt;.&lt;/p&gt;
+&lt;pre class=&quot;language-js&quot;&gt;&lt;code class=&quot;language-js&quot;&gt;&lt;span class=&quot;token keyword&quot;&gt;import&lt;/span&gt; &lt;span class=&quot;token punctuation&quot;&gt;{&lt;/span&gt; PagedPreview &lt;span class=&quot;token punctuation&quot;&gt;}&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;from&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;pagedjs&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span class=&quot;token keyword&quot;&gt;const&lt;/span&gt; book &lt;span class=&quot;token operator&quot;&gt;=&lt;/span&gt; document&lt;span class=&quot;token punctuation&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;token function&quot;&gt;querySelector&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token string&quot;&gt;&quot;#book&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;br&gt;&lt;span class=&quot;token keyword&quot;&gt;const&lt;/span&gt; target &lt;span class=&quot;token operator&quot;&gt;=&lt;/span&gt; document&lt;span class=&quot;token punctuation&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;token function&quot;&gt;querySelector&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token string&quot;&gt;&quot;#preview&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;br&gt;&lt;span class=&quot;token keyword&quot;&gt;const&lt;/span&gt; previewer &lt;span class=&quot;token operator&quot;&gt;=&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;new&lt;/span&gt; &lt;span class=&quot;token class-name&quot;&gt;PagedPreview&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span class=&quot;token keyword&quot;&gt;await&lt;/span&gt; previewer&lt;span class=&quot;token punctuation&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;token function&quot;&gt;preview&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;book&lt;span class=&quot;token punctuation&quot;&gt;.&lt;/span&gt;content&lt;span class=&quot;token punctuation&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;token function&quot;&gt;cloneNode&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token boolean&quot;&gt;true&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token punctuation&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;token string&quot;&gt;&quot;book.css&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; target&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;In this example, a &lt;code&gt;&amp;lt;template&amp;gt;&lt;/code&gt; element holds the source text, so the text appears only in the paginated document.&lt;/p&gt;
+&lt;pre class=&quot;language-html&quot;&gt;&lt;code class=&quot;language-html&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;template&lt;/span&gt; &lt;span class=&quot;token attr-name&quot;&gt;id&lt;/span&gt;&lt;span class=&quot;token attr-value&quot;&gt;&lt;span class=&quot;token punctuation attr-equals&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;book&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;	&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;h1&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;Loomings&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;h1&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;	&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;p&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;Call me Ishmael.&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;p&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;template&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;div&lt;/span&gt; &lt;span class=&quot;token attr-name&quot;&gt;id&lt;/span&gt;&lt;span class=&quot;token attr-value&quot;&gt;&lt;span class=&quot;token punctuation attr-equals&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;preview&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;div&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The pages are rendered to the passed target wrapped as a custom element now.&lt;/p&gt;
+&lt;pre class=&quot;language-html&quot;&gt;&lt;code class=&quot;language-html&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;paged-preview&lt;/span&gt; &lt;span class=&quot;token attr-name&quot;&gt;id&lt;/span&gt;&lt;span class=&quot;token attr-value&quot;&gt;&lt;span class=&quot;token punctuation attr-equals&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;preview&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;paged-preview&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;As in 0.5, you can call &lt;code&gt;previewer.preview()&lt;/code&gt; without arguments to replace the contents of &lt;code&gt;document.body&lt;/code&gt; with a paginated version using styles from that document.&lt;/p&gt;
+&lt;h2 id=&quot;%3Cpaged-preview%3E-custom-element&quot; tabindex=&quot;-1&quot;&gt;&lt;code&gt;&amp;lt;paged-preview&amp;gt;&lt;/code&gt; custom element&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;PagedPreview&lt;/code&gt; is also a custom element that can be used in HTML as &lt;code&gt;&amp;lt;paged-preview&amp;gt;&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;It automatically paginates content that is added in a &lt;code&gt;&amp;lt;template&amp;gt;&lt;/code&gt; child inside it as a simpler way to start the rendering.&lt;/p&gt;
+&lt;pre class=&quot;language-html&quot;&gt;&lt;code class=&quot;language-html&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;script&lt;/span&gt; &lt;span class=&quot;token attr-name&quot;&gt;type&lt;/span&gt;&lt;span class=&quot;token attr-value&quot;&gt;&lt;span class=&quot;token punctuation attr-equals&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;module&lt;span class=&quot;token punctuation&quot;&gt;&quot;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token script&quot;&gt;&lt;span class=&quot;token language-javascript&quot;&gt;&lt;br&gt;  &lt;span class=&quot;token keyword&quot;&gt;import&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;pagedjs&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;br&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;script&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;paged-preview&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;  &lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;template&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;    &lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;article&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;      &lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;h1&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;Chapter One&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;h1&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;      &lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;&lt;/span&gt;p&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;It was a quiet morning.&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;p&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;    &lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;article&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;  &lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;template&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;br&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token tag&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;&amp;lt;/&lt;/span&gt;paged-preview&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The &lt;code&gt;&amp;lt;paged-preview&amp;gt;&lt;/code&gt; element fires events during pagination. Event listeners for these can be added as standard &lt;code&gt;addEventListener&lt;/code&gt; calls instead of the custom &lt;code&gt;on&lt;/code&gt; method of v0.5:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;rendering&lt;/code&gt; - Rendering started, with the preview element.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;page&lt;/code&gt; - Added a page to the document. &lt;code&gt;event.detail&lt;/code&gt; includes &lt;code&gt;page&lt;/code&gt;, &lt;code&gt;fragmentainer&lt;/code&gt;, and &lt;code&gt;fragment&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;pagechange&lt;/code&gt; - A page was revised. For a removed page, &lt;code&gt;fragmentainer&lt;/code&gt; and &lt;code&gt;fragment&lt;/code&gt; details are &lt;code&gt;null&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;rendered&lt;/code&gt; - Rendering finished and all page updates are complete.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;registering-a-handler&quot; tabindex=&quot;-1&quot;&gt;Registering a Handler&lt;/h2&gt;
+&lt;p&gt;Custom handlers in the Paged.js alpha are still implemented by subclassing &lt;code&gt;Handler&lt;/code&gt; and registering the class with &lt;code&gt;registerHandlers()&lt;/code&gt;, but the callbacks are not compatible with v0.5 due to the new fragmentation methods.&lt;/p&gt;
+&lt;p&gt;The &lt;code&gt;beforePreview&lt;/code&gt; and &lt;code&gt;afterPreview&lt;/code&gt; hooks remain the same and are still asynchronous. These are available in &lt;code&gt;PagedConfig&lt;/code&gt; as “before” and “after”. All other handlers now execute synchronously to enable hooking into CSS transformation, source preparation, measurement, layout passes, and &lt;code&gt;&amp;lt;paged-page&amp;gt;&lt;/code&gt; rendering.&lt;/p&gt;
+&lt;p&gt;We’ll go into more detail on creating and migrating handlers in the next article, but the &lt;a href=&quot;https://github.com/pagedjs/fragmentainers/blob/main/docs/handlers.md&quot;&gt;Fragmentainers documentation catalogues the available hooks&lt;/a&gt;.&lt;/p&gt;
+",
+    "intro": "In the 1.0 alpha for Paged.js, we replaced `Previewer` with `PagedPreview` as the class that runs the pagination and rendering.",
+    "permalink": "/posts/en/migrating-from-previewer-to-pagedpreview-in-paged.js-1.0-alpha/",
+    "tags": "",
+    "title": "Migrating from Previewer to PagedPreview in Paged.js 1.0 Alpha"
     }
     
 

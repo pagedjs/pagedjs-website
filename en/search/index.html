@@ -229,6 +229,25 @@ start()
                 
             
                 
+            
+                
+            
+                
+                    
+                    
+                        
+                        
+                        
+                        
+                            
+                                
+                            
+                        
+                        
+                    
+                
+            
+                
                     
                     
                         <li class="">
@@ -249,6 +268,12 @@ start()
                 
             
                 
+            
+                
+            
+                
+            
+                
                     
                     
                         
@@ -263,6 +288,14 @@ start()
                     
                 
             
+                
+                    
+                    
+                        <li class="">
+                            <a href="/en/journal/">Journal</a>
+                        </li>
+                        
+                    
                 
             
                 
@@ -281,35 +314,6 @@ start()
                         <li class="">
                             <a href="/en/examples/">examples</a>
                         </li>
-                        
-                    
-                
-            
-                
-            
-                
-            
-                
-                    
-                    
-                        <li class="">
-                            <a href="/en/journal/">Journal</a>
-                        </li>
-                        
-                    
-                
-            
-                
-                    
-                    
-                        
-                        
-                        
-                        
-                            
-                                
-                            
-                        
                         
                     
                 
@@ -1947,6 +1951,80 @@ The result is a book of 460 page made with paged.js.</p>
 
       </section>
       
+      
+      <section class="data" id="migrating-from-previewer-to-pagedpreview-in-paged.js-1.0-alpha">
+        <h1></h1>
+        <p>In the 1.0 alpha for Paged.js, we replaced <code>Previewer</code> with <code>PagedPreview</code> as the class that runs the pagination and rendering.</p>
+<p>If you only use the polyfill, there is nothing to change, but if you are managing the preview process yourself, some updates are required.</p>
+<p>Like the previous Previewer, PagedPreview prepares the print stylesheets (was <code>Polisher</code>, now <code>PrintStyleSheet</code>), passes content to be paginated (was <code>Chunker</code>, now <code>Paginator</code>) and inserts the resulting pages into the document (now as <code>paged-page</code> elements).</p>
+<p>It has two modes, which both take the same arguments:</p>
+<ul>
+<li><code>PagedPreview.preview()</code> displays pages in batches as layout progresses and updates them if the layout changes.</li>
+<li><code>PagedPreview.render()</code> waits until layout is complete and inserts all the pages at once.</li>
+</ul>
+<p>Both methods paginate the same way, but preview keeps the page responsive while render runs as fast as possible, which saturates the main thread.</p>
+<h2 id="creating-a-preview" tabindex="-1">Creating a preview</h2>
+<p>Just as in Paged.js 0.5, <code>preview()</code> specifies the source, the stylesheets and the destination. Only the import and constructor need to change to <code>PagedPreview</code>.</p>
+<pre class="language-js"><code class="language-js"><span class="token keyword">import</span> <span class="token punctuation">{</span> PagedPreview <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">"pagedjs"</span><span class="token punctuation">;</span><br><br><span class="token keyword">const</span> book <span class="token operator">=</span> document<span class="token punctuation">.</span><span class="token function">querySelector</span><span class="token punctuation">(</span><span class="token string">"#book"</span><span class="token punctuation">)</span><span class="token punctuation">;</span><br><span class="token keyword">const</span> target <span class="token operator">=</span> document<span class="token punctuation">.</span><span class="token function">querySelector</span><span class="token punctuation">(</span><span class="token string">"#preview"</span><span class="token punctuation">)</span><span class="token punctuation">;</span><br><span class="token keyword">const</span> previewer <span class="token operator">=</span> <span class="token keyword">new</span> <span class="token class-name">PagedPreview</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span><br><br><span class="token keyword">await</span> previewer<span class="token punctuation">.</span><span class="token function">preview</span><span class="token punctuation">(</span>book<span class="token punctuation">.</span>content<span class="token punctuation">.</span><span class="token function">cloneNode</span><span class="token punctuation">(</span><span class="token boolean">true</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token string">"book.css"</span><span class="token punctuation">]</span><span class="token punctuation">,</span> target<span class="token punctuation">)</span><span class="token punctuation">;</span></code></pre>
+<p>In this example, a <code>&lt;template&gt;</code> element holds the source text, so the text appears only in the paginated document.</p>
+<pre class="language-html"><code class="language-html"><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>template</span> <span class="token attr-name">id</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span>book<span class="token punctuation">"</span></span><span class="token punctuation">></span></span><br>	<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>h1</span><span class="token punctuation">></span></span>Loomings<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>h1</span><span class="token punctuation">></span></span><br>	<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>p</span><span class="token punctuation">></span></span>Call me Ishmael.<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>p</span><span class="token punctuation">></span></span><br><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>template</span><span class="token punctuation">></span></span><br><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>div</span> <span class="token attr-name">id</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span>preview<span class="token punctuation">"</span></span><span class="token punctuation">></span></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>div</span><span class="token punctuation">></span></span></code></pre>
+<p>The pages are rendered to the passed target wrapped as a custom element now.</p>
+<pre class="language-html"><code class="language-html"><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>paged-preview</span> <span class="token attr-name">id</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span>preview<span class="token punctuation">"</span></span><span class="token punctuation">></span></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>paged-preview</span><span class="token punctuation">></span></span></code></pre>
+<p>As in 0.5, you can call <code>previewer.preview()</code> without arguments to replace the contents of <code>document.body</code> with a paginated version using styles from that document.</p>
+<h2 id="%3Cpaged-preview%3E-custom-element" tabindex="-1"><code>&lt;paged-preview&gt;</code> custom element</h2>
+<p><code>PagedPreview</code> is also a custom element that can be used in HTML as <code>&lt;paged-preview&gt;</code>.</p>
+<p>It automatically paginates content that is added in a <code>&lt;template&gt;</code> child inside it as a simpler way to start the rendering.</p>
+<pre class="language-html"><code class="language-html"><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>script</span> <span class="token attr-name">type</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span>module<span class="token punctuation">"</span></span><span class="token punctuation">></span></span><span class="token script"><span class="token language-javascript"><br>  <span class="token keyword">import</span> <span class="token string">"pagedjs"</span><span class="token punctuation">;</span><br></span></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>script</span><span class="token punctuation">></span></span><br><br><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>paged-preview</span><span class="token punctuation">></span></span><br>  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>template</span><span class="token punctuation">></span></span><br>    <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>article</span><span class="token punctuation">></span></span><br>      <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>h1</span><span class="token punctuation">></span></span>Chapter One<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>h1</span><span class="token punctuation">></span></span><br>      <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>p</span><span class="token punctuation">></span></span>It was a quiet morning.<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>p</span><span class="token punctuation">></span></span><br>    <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>article</span><span class="token punctuation">></span></span><br>  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>template</span><span class="token punctuation">></span></span><br><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>paged-preview</span><span class="token punctuation">></span></span></code></pre>
+<p>The <code>&lt;paged-preview&gt;</code> element fires events during pagination. Event listeners for these can be added as standard <code>addEventListener</code> calls instead of the custom <code>on</code> method of v0.5:</p>
+<ul>
+<li><code>rendering</code> - Rendering started, with the preview element.</li>
+<li><code>page</code> - Added a page to the document. <code>event.detail</code> includes <code>page</code>, <code>fragmentainer</code>, and <code>fragment</code>.</li>
+<li><code>pagechange</code> - A page was revised. For a removed page, <code>fragmentainer</code> and <code>fragment</code> details are <code>null</code>.</li>
+<li><code>rendered</code> - Rendering finished and all page updates are complete.</li>
+</ul>
+<h2 id="registering-a-handler" tabindex="-1">Registering a Handler</h2>
+<p>Custom handlers in the Paged.js alpha are still implemented by subclassing <code>Handler</code> and registering the class with <code>registerHandlers()</code>, but the callbacks are not compatible with v0.5 due to the new fragmentation methods.</p>
+<p>The <code>beforePreview</code> and <code>afterPreview</code> hooks remain the same and are still asynchronous. These are available in <code>PagedConfig</code> as “before” and “after”. All other handlers now execute synchronously to enable hooking into CSS transformation, source preparation, measurement, layout passes, and <code>&lt;paged-page&gt;</code> rendering.</p>
+<p>We’ll go into more detail on creating and migrating handlers in the next article, but the <a href="https://github.com/pagedjs/fragmentainers/blob/main/docs/handlers.md">Fragmentainers documentation catalogues the available hooks</a>.</p>
+
+      </section>
+      
+      <section class="data" id="migrer-depuis-le-previewer-vers-pagedpreview">
+        <h1></h1>
+        <p>Avec la version 1.0 alpha de Paged.js, <code>PagedPreview</code> a remplacé <code>Previewer</code> en tant que chef d’orchestre.</p>
+<p>Si vous utilisez le Polyfill, tout va bien, vous n’aurez rien à changer. Si vous lancez vous-même la prévisualisation, il y a quelques étapes à mettre à jour.</p>
+<p><code>PagePreview</code> a remplacé les modules du <code>Previewer</code> : la préparation des feuilles de styles (on passe du <code>Polisher</code> à <code>PrintStyleSheet</code>), la gestion du contenu à paginer (au revoir <code>Chunker</code> bonjour <code>Paginator</code>) et la mise à l’écran des pages à l’écran (en utilisant les composants web <code>paged-page</code>).</p>
+<p>Le pagedPreview a deux modes, qui acceptent tous les deux les mêmes arguments :</p>
+<ul>
+<li><code>PagedPreview.preview()</code> présente les pages en groupes à mesure que la mise en page se produit.</li>
+<li><code>PagedPreview.render()</code> attend que tous les calculs de mise en page soit terminés avant d’afficher toutes les pages d’un coup.</li>
+</ul>
+<p>Les deux méthodes paginent le contenu de la même façon, si ce n’est que <code>preview</code> essaie de garder la page réactive alors que <code>render</code> va mettre en page le plus vite possible, quitte à saturer la capacité de calcul de la machine (ça sonne plus effrayant que ça n’est réellement, paged.js est plutôt efficace sur cette question).</p>
+<h2 id="cr%C3%A9er-une-preview" tabindex="-1">Créer une <em>preview</em></h2>
+<p>Comme pour paged.js 0.5, <code>preview()</code> spécifie la source, les feuilles de styles et la destination. Seul l’import and le constructeur ont besoin de changer pour <code>PagedPreview</code>.</p>
+<pre class="language-js"><code class="language-js"><span class="token keyword">import</span> <span class="token punctuation">{</span> PagedPreview <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">"pagedjs"</span><span class="token punctuation">;</span><br><br><span class="token keyword">const</span> book <span class="token operator">=</span> document<span class="token punctuation">.</span><span class="token function">querySelector</span><span class="token punctuation">(</span><span class="token string">"#book"</span><span class="token punctuation">)</span><span class="token punctuation">;</span><br><span class="token keyword">const</span> target <span class="token operator">=</span> document<span class="token punctuation">.</span><span class="token function">querySelector</span><span class="token punctuation">(</span><span class="token string">"#preview"</span><span class="token punctuation">)</span><span class="token punctuation">;</span><br><span class="token keyword">const</span> previewer <span class="token operator">=</span> <span class="token keyword">new</span> <span class="token class-name">PagedPreview</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span><br><br><span class="token keyword">await</span> previewer<span class="token punctuation">.</span><span class="token function">preview</span><span class="token punctuation">(</span>book<span class="token punctuation">.</span>content<span class="token punctuation">.</span><span class="token function">cloneNode</span><span class="token punctuation">(</span><span class="token boolean">true</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token string">"book.css"</span><span class="token punctuation">]</span><span class="token punctuation">,</span> target<span class="token punctuation">)</span><span class="token punctuation">;</span></code></pre>
+<p>Dans cet exemple le contenu est contenu dans un <code>&lt;template&gt;</code>, de manière à ne pas être visible en dehors de la pagination.</p>
+<pre class="language-html"><code class="language-html"><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>template</span> <span class="token attr-name">id</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span>book<span class="token punctuation">"</span></span><span class="token punctuation">></span></span><br>	<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>h1</span><span class="token punctuation">></span></span>Loomings<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>h1</span><span class="token punctuation">></span></span><br>	<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>p</span><span class="token punctuation">></span></span>Call me Ishmael.<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>p</span><span class="token punctuation">></span></span><br><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>template</span><span class="token punctuation">></span></span><br><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>div</span> <span class="token attr-name">id</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span>preview<span class="token punctuation">"</span></span><span class="token punctuation">></span></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>div</span><span class="token punctuation">></span></span></code></pre>
+<p>Les pages deviennent visibles en tant qu’enfants du composant web <code>paged-preview</code></p>
+<pre class="language-html"><code class="language-html"><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>paged-preview</span> <span class="token attr-name">id</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span>preview<span class="token punctuation">"</span></span><span class="token punctuation">></span></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>paged-preview</span><span class="token punctuation">></span></span></code></pre>
+<p>Comme pour le 0.5, on peut appeler <code>previewer.preview()</code> sans aucun argument pour mettre en page le contenu de <code>document.body</code> en utilisant les feuilles de styles appelées par le document.</p>
+<h2 id="le-composant-web-%3Cpaged-preview%3E" tabindex="-1">Le composant web <code>&lt;paged-preview&gt;</code></h2>
+<p><code>PagedPreview</code> est aussi un <em>web-componant</em> utilisable directement dans le HTML en plaçant un <code>&lt;paged-preview&gt;</code>.</p>
+<p>Il paginera automatiquement le contenu ajouté dans un <code>&lt;template&gt;</code> enfant, comme ceci :</p>
+<pre class="language-html"><code class="language-html"><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>script</span> <span class="token attr-name">type</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span>module<span class="token punctuation">"</span></span><span class="token punctuation">></span></span><span class="token script"><span class="token language-javascript"><br>  <span class="token keyword">import</span> <span class="token string">"pagedjs"</span><span class="token punctuation">;</span><br></span></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>script</span><span class="token punctuation">></span></span><br><br><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>paged-preview</span><span class="token punctuation">></span></span><br>  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>template</span><span class="token punctuation">></span></span><br>    <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>article</span><span class="token punctuation">></span></span><br>      <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>h1</span><span class="token punctuation">></span></span>Chapter One<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>h1</span><span class="token punctuation">></span></span><br>      <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>p</span><span class="token punctuation">></span></span>It was a quiet morning.<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>p</span><span class="token punctuation">></span></span><br>    <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>article</span><span class="token punctuation">></span></span><br>  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>template</span><span class="token punctuation">></span></span><br><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>paged-preview</span><span class="token punctuation">></span></span></code></pre>
+<p>Autre changement important, l’élement <code>&lt;paged-preview&gt;</code> déclenche des événements tout au long de la pagination que l’on peut atteindre en utilisant de classiques <code>addEventListener</code>:</p>
+<ul>
+<li><code>rendering</code> - Le process de paginatino a démarré, et l’élément preview exiset.</li>
+<li><code>page</code> - La preview vient d’ajouter une page au document. <code>event.detail</code> contient les objets <code>page</code>, <code>fragmentainer</code>, et <code>fragment</code>.</li>
+<li><code>pagechange</code> - Une page a été mise à jour. Dans le cas où une page a été supprimé, <code>fragmentainer</code> et <code>fragment</code> sont <code>null</code>.</li>
+<li><code>rendered</code> - La pagination est terminée et toutes les pages sont visibles.</li>
+</ul>
+<h2 id="enregistrer-un-handler-(ou-un-hook)" tabindex="-1">Enregistrer un <em>Handler</em> (ou un <em>Hook</em>)</h2>
+<p>Les <code>hooks</code> customs dans paged.js alpha sont toujours implémentés par la sous classe <code>Handler</code> et leur classes sont enregistrées avec <code>registerHandlers()</code>, mais les <em>callbacks</em> ne sont plus compatibles avec les nouvelles méthodes de fragmentation.</p>
+<p>Les hooks <code>beforePreview</code> et <code>afterPreview</code> sont les mêmes, toujours asynchrones. Ils sont aussi disponibles avec <code>PagedConfig</code> en tant que <code>before</code> et <code>after</code>. Tous les autres handlers s’exécutent maintenant de manières synchrones pour permettre la manipulation et transformation des CSS, la préparation des sources, les mesurent, les tentatives de <em>layout</em>, et le rendu <code>&lt;paged-page&gt;</code>.</p>
+<p>Nous verrons en détail comment créer des <em>handlers</em> dans les articles futurs, mais si votre patience est déjà bien entamée, <a href="https://github.com/pagedjs/fragmentainers/blob/main/docs/handlers.md">la documentation du Fragmentainer catalogue déjà les <em>hooks</em> disponibles</a>.</p>
+
+      </section>
       
       <section class="data" id="breaking-pages">
         <h1></h1>

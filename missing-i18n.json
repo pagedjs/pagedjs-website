@@ -331,6 +331,14 @@
     ]},
 
     {
+    "src": "./src/content/en/journal/2026-12-27-migrating-from-previewer-to-pagedpreview.md",
+    "link": "/posts/en/migrating-from-previewer-to-pagedpreview-in-paged.js-1.0-alpha/",
+    "unit": "Migrating from Previewer to PagedPreview in Paged.js 1.0 Alpha",
+    "langs": [{ "fr": true },
+    {"en": true}
+    ]},
+
+    {
     "src": "./src/content/en/examples/cetf.md",
     
     "unit": "C & F Éditions",
