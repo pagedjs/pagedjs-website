@@ -512,6 +512,14 @@
     "unit": "Juan-les-Pins",
     "langs": [
     {"en": true}
+    ]},
+
+    {
+    "src": "./src/content/en/journal/2026-12-30-jsdocs-and-i11y.md",
+    "link": "/posts/en/jsdocs-international/",
+    "unit": "JSdocs international",
+    "langs": [
+    {"en": true}
     ]}
 
 ]}
