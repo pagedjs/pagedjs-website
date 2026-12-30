@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Class: TargetCounters</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Class: TargetCounters</h1>
+
+    
+
+
+
+
+<section>
+
+<header>
+    
+        <h2><span class="attribs"><span class="type-signature"></span></span>TargetCounters<span class="signature">()</span><span class="type-signature"></span></h2>
+        
+            <div class="class-description">Target counters (css-content-3 §2.6): `target-counter()` reproduces one
+counter value from the element a link points at, `target-counters()` the
+whole nested stack joined by a separator.
+
+Non-page counters use source-order directives collected as measurement
+segments activate. Page counters use the target's first located fragment.
+Both forms are stamped with their resolved value after a layout pass, once
+all segments were measured. A page composed before the passes ran shows the
+settled value through its fragment container.</div>
+        
+    
+</header>
+
+<article>
+    <div class="container-overview">
+    
+        
+
+    
+    <h2>Constructor</h2>
+    
+
+    
+    <h4 class="name" id="TargetCounters"><span class="type-signature"></span>new TargetCounters<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="handlers_target-counters.js.html">handlers/target-counters.js</a>, <a href="handlers_target-counters.js.html#line76">line 76</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Members</h3>
+
+        
+            
+<h4 class="name" id=".rules"><span class="type-signature">(static) </span>rules<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    A fresh allocator per access keeps concurrent stylesheet builds from
+sharing mutable allocation state. IDs are local to a build.
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="handlers_target-counters.js.html">handlers/target-counters.js</a>, <a href="handlers_target-counters.js.html#line83">line 83</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+    
+
+    
+        <h3 class="subsection-title">Methods</h3>
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="afterFlow"><span class="type-signature"></span>afterFlow<span class="signature">()</span><span class="type-signature"> &rarr; {void}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    Give the fragment containers composed before the passes the values the
+passes settled on.
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="handlers_target-counters.js.html">handlers/target-counters.js</a>, <a href="handlers_target-counters.js.html#line333">line 333</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">void</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="afterMeasure"><span class="type-signature"></span>afterMeasure<span class="signature">(input)</span><span class="type-signature"> &rarr; {void}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    Capture cascaded counter directives as each segment connects. Record each
+element once so subsequent passes cannot read this handler's own stamps.
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>input</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last">Connected measurement slot.</td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="handlers_target-counters.js.html">handlers/target-counters.js</a>, <a href="handlers_target-counters.js.html#line224">line 224</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">void</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="afterRender"><span class="type-signature"></span>afterRender<span class="signature">(input)</span><span class="type-signature"> &rarr; {void}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    Record the value each reference in a composed fragment container was
+cloned with.
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>input</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last">The fragment container.</td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="handlers_target-counters.js.html">handlers/target-counters.js</a>, <a href="handlers_target-counters.js.html#line323">line 323</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">void</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="beforeMeasure"><span class="type-signature"></span>beforeMeasure<span class="signature">(input)</span><span class="type-signature"> &rarr; {void}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    Stamp the singular references a segment connects with the unresolved
+value, 0, so a page composed before the passes holds a property to read
+the settled value from. The authored resets are read first, since the
+stamp replaces them.
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>input</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last">Connected measurement slot.</td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="handlers_target-counters.js.html">handlers/target-counters.js</a>, <a href="handlers_target-counters.js.html#line200">line 200</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">void</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="destroy"><span class="type-signature"></span>destroy<span class="signature">()</span><span class="type-signature"> &rarr; {void}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    Release the fragment containers recorded for correction.
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="handlers_target-counters.js.html">handlers/target-counters.js</a>, <a href="handlers_target-counters.js.html#line346">line 346</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">void</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="onPassLimit"><span class="type-signature"></span>onPassLimit<span class="signature">()</span><span class="type-signature"> &rarr; {Object}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    Accept page references that keep moving their own target. The pages the
+layout was made with are stamped again: a newer number can take another
+line, and the fragment container would clip the last one.
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="handlers_target-counters.js.html">handlers/target-counters.js</a>, <a href="handlers_target-counters.js.html#line308">line 308</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="prepareContent"><span class="type-signature"></span>prepareContent<span class="signature">(input)</span><span class="type-signature"> &rarr; {void}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    Resolve references before segmentation moves nodes out of the source root,
+and stamp plural references with the unresolved value, an empty string.
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>input</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last">Full source content.</td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="handlers_target-counters.js.html">handlers/target-counters.js</a>, <a href="handlers_target-counters.js.html#line140">line 140</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">void</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+    
+
+    
+
+    
+</article>
+
+</section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="ComposedValues.html">ComposedValues</a></li><li><a href="Footnote.html">Footnote</a></li><li><a href="FootnoteCounterEvaluator.html">FootnoteCounterEvaluator</a></li><li><a href="Handler.html">Handler</a></li><li><a href="NamedStrings.html">NamedStrings</a></li><li><a href="PageCascade.html">PageCascade</a></li><li><a href="PageCounter.html">PageCounter</a></li><li><a href="PagedDocument.html">PagedDocument</a></li><li><a href="PagedMarginBox.html">PagedMarginBox</a></li><li><a href="PagedMarginContent.html">PagedMarginContent</a></li><li><a href="PagedMargins.html">PagedMargins</a></li><li><a href="PagedPage.html">PagedPage</a></li><li><a href="PagedPreview.html">PagedPreview</a></li><li><a href="PaginationContext.html">PaginationContext</a></li><li><a href="Paginator.html">Paginator</a></li><li><a href="PrintStyleSheet.html">PrintStyleSheet</a></li><li><a href="RunningElements.html">RunningElements</a></li><li><a href="Stamps.html">Stamps</a></li><li><a href="TargetCounters.html">TargetCounters</a></li><li><a href="TargetText.html">TargetText</a></li></ul><h3>Global</h3><ul><li><a href="global.html#DEFERRED">DEFERRED</a></li><li><a href="global.html#FLOAT">FLOAT</a></li><li><a href="global.html#GENERATED">GENERATED</a></li><li><a href="global.html#KEYWORDS">KEYWORDS</a></li><li><a href="global.html#MARGIN_BOXES">MARGIN_BOXES</a></li><li><a href="global.html#PASSES">PASSES</a></li><li><a href="global.html#REPLACED">REPLACED</a></li><li><a href="global.html#TRAILING_PSEUDO">TRAILING_PSEUDO</a></li><li><a href="global.html#addTokens">addTokens</a></li><li><a href="global.html#any">any</a></li><li><a href="global.html#apply">apply</a></li><li><a href="global.html#applyOperations">applyOperations</a></li><li><a href="global.html#atMediaRules">atMediaRules</a></li><li><a href="global.html#atPageRules">atPageRules</a></li><li><a href="global.html#attrValue">attrValue</a></li><li><a href="global.html#box">box</a></li><li><a href="global.html#breakBeforeBox">breakBeforeBox</a></li><li><a href="global.html#buildAtPageRules">buildAtPageRules</a></li><li><a href="global.html#buildDeclarations">buildDeclarations</a></li><li><a href="global.html#buildPagedSelector">buildPagedSelector</a></li><li><a href="global.html#buildPagedVariableDeclarations">buildPagedVariableDeclarations</a></li><li><a href="global.html#buildPagedVariableRules">buildPagedVariableRules</a></li><li><a href="global.html#cascadePageRule">cascadePageRule</a></li><li><a href="global.html#cascadeVarSides">cascadeVarSides</a></li><li><a href="global.html#classifyPrintMedia">classifyPrintMedia</a></li><li><a href="global.html#collectAllPageData">collectAllPageData</a></li><li><a href="global.html#collectOriginalStyleNodes">collectOriginalStyleNodes</a></li><li><a href="global.html#collectReferences">collectReferences</a></li><li><a href="global.html#collectRules">collectRules</a></li><li><a href="global.html#composedScope">composedScope</a></li><li><a href="global.html#config">config</a></li><li><a href="global.html#coreRules">coreRules</a></li><li><a href="global.html#counterOperations">counterOperations</a></li><li><a href="global.html#createPageProbe">createPageProbe</a></li><li><a href="global.html#createSourceState">createSourceState</a></li><li><a href="global.html#createWarner">createWarner</a></li><li><a href="global.html#createdCounters">createdCounters</a></li><li><a href="global.html#cssString">cssString</a></li><li><a href="global.html#decorateForFootnoteArea">decorateForFootnoteArea</a></li><li><a href="global.html#defaultPageSize">defaultPageSize</a></li><li><a href="global.html#dependsOnPosition">dependsOnPosition</a></li><li><a href="global.html#distinguishNested">distinguishNested</a></li><li><a href="global.html#elementSelector">elementSelector</a></li><li><a href="global.html#exitValue">exitValue</a></li><li><a href="global.html#expandBleed">expandBleed</a></li><li><a href="global.html#expandBoxSides">expandBoxSides</a></li><li><a href="global.html#extractPageData">extractPageData</a></li><li><a href="global.html#extractPagePrelude">extractPagePrelude</a></li><li><a href="global.html#extractPagePreludes">extractPagePreludes</a></li><li><a href="global.html#fetchStylesheet">fetchStylesheet</a></li><li><a href="global.html#findById">findById</a></li><li><a href="global.html#flowBoundaries">flowBoundaries</a></li><li><a href="global.html#followedSelector">followedSelector</a></li><li><a href="global.html#footnoteEntries">footnoteEntries</a></li><li><a href="global.html#footnotePseudo">footnotePseudo</a></li><li><a href="global.html#footnoteRules">footnoteRules</a></li><li><a href="global.html#generatedSelector">generatedSelector</a></li><li><a href="global.html#getMargin">getMargin</a></li><li><a href="global.html#hasAncestorIn">hasAncestorIn</a></li><li><a href="global.html#hasFootnoteIncrement">hasFootnoteIncrement</a></li><li><a href="global.html#isDisplayNone">isDisplayNone</a></li><li><a href="global.html#isHidden">isHidden</a></li><li><a href="global.html#isIdentifier">isIdentifier</a></li><li><a href="global.html#isPageSize">isPageSize</a></li><li><a href="global.html#listedMarginBoxes">listedMarginBoxes</a></li><li><a href="global.html#loadStylesheets">loadStylesheets</a></li><li><a href="global.html#lookupTarget">lookupTarget</a></li><li><a href="global.html#markKeywords">markKeywords</a></li><li><a href="global.html#matchNestedRules">matchNestedRules</a></li><li><a href="global.html#matchOccurrences">matchOccurrences</a></li><li><a href="global.html#opensFragment">opensFragment</a></li><li><a href="global.html#operates">operates</a></li><li><a href="global.html#operatesOnFootnote">operatesOnFootnote</a></li><li><a href="global.html#pageOperations">pageOperations</a></li><li><a href="global.html#pageSizeMediaRules">pageSizeMediaRules</a></li><li><a href="global.html#pagedHandlers">pagedHandlers</a></li><li><a href="global.html#parseNth">parseNth</a></li><li><a href="global.html#parseOccurrenceCall">parseOccurrenceCall</a></li><li><a href="global.html#parseTargetText">parseTargetText</a></li><li><a href="global.html#partStyledMarginBoxes">partStyledMarginBoxes</a></li><li><a href="global.html#printMediaFor">printMediaFor</a></li><li><a href="global.html#projectMarginDeclarations">projectMarginDeclarations</a></li><li><a href="global.html#pseudoText">pseudoText</a></li><li><a href="global.html#quoteCssString">quoteCssString</a></li><li><a href="global.html#reaches">reaches</a></li><li><a href="global.html#readFootnoteDisplay">readFootnoteDisplay</a></li><li><a href="global.html#readFootnotePolicy">readFootnotePolicy</a></li><li><a href="global.html#readMediaQuery">readMediaQuery</a></li><li><a href="global.html#ready">ready</a></li><li><a href="global.html#registerHandlers">registerHandlers</a></li><li><a href="global.html#registerStringSet">registerStringSet</a></li><li><a href="global.html#registered">registered</a></li><li><a href="global.html#removeOriginalStyles">removeOriginalStyles</a></li><li><a href="global.html#removeStyleAttribute">removeStyleAttribute</a></li><li><a href="global.html#resolveBleed">resolveBleed</a></li><li><a href="global.html#resolveEntries">resolveEntries</a></li><li><a href="global.html#resolveNesting">resolveNesting</a></li><li><a href="global.html#resolvePageContextData">resolvePageContextData</a></li><li><a href="global.html#resolvePageSize">resolvePageSize</a></li><li><a href="global.html#resolveRenderTo">resolveRenderTo</a></li><li><a href="global.html#resolveTarget">resolveTarget</a></li><li><a href="global.html#resumesSeveralFlows">resumesSeveralFlows</a></li><li><a href="global.html#safeMatches">safeMatches</a></li><li><a href="global.html#selectPerKeyword">selectPerKeyword</a></li><li><a href="global.html#serializeScalarCounters">serializeScalarCounters</a></li><li><a href="global.html#sourceDeclarations">sourceDeclarations</a></li><li><a href="global.html#sourceText">sourceText</a></li><li><a href="global.html#splitTopLevel">splitTopLevel</a></li><li><a href="global.html#stampGenerated">stampGenerated</a></li><li><a href="global.html#testsPageSize">testsPageSize</a></li><li><a href="global.html#toPhysicalSides">toPhysicalSides</a></li><li><a href="global.html#tokenize">tokenize</a></li><li><a href="global.html#unescapeIdentifier">unescapeIdentifier</a></li><li><a href="global.html#unquote">unquote</a></li><li><a href="global.html#usedFootnoteDisplay">usedFootnoteDisplay</a></li><li><a href="global.html#valueProperty">valueProperty</a></li><li><a href="global.html#walk">walk</a></li><li><a href="global.html#withCountersInScope">withCountersInScope</a></li><li><a href="global.html#withoutFootnote">withoutFootnote</a></li><li><a href="global.html#wrapInMedia">wrapInMedia</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Tue Dec 29 2026 14:58:17 GMT+0100 (Central European Standard Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

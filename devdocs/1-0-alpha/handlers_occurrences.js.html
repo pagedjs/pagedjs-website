@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: handlers/occurrences.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: handlers/occurrences.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>/**
+ * Per-page occurrence selection for named strings and running elements
+ * (css-gcpm-3 §1.1.2 and §1.2.2).
+ */
+
+/** The selection keywords `string()` and `element()` accept. */
+export const KEYWORDS = ["first", "start", "last", "first-except"];
+
+// CSS Syntax 3 §4.3.7: a backslash, then one to six hex digits and an
+// optional whitespace, or any one character that is not a hex digit or newline.
+const ESCAPE = "\\\\(?:[0-9a-fA-F]{1,6}\\s?|[^\\n\\r\\f0-9a-fA-F])";
+// \u0080-\uFFFF without the `u` flag: astral code points match as surrogate pairs.
+const NAME_START = `(?:[_a-zA-Z\\u0080-\\uFFFF]|${ESCAPE})`;
+const NAME_CHAR = `(?:[-\\w\\u0080-\\uFFFF]|${ESCAPE})`;
+// CSS Syntax 3 §4.3.9: `--`, or an optional `-` and a name-start, opens an identifier.
+const IDENTIFIER = new RegExp(`^(?:--|-?${NAME_START})${NAME_CHAR}*$`);
+const ESCAPE_SEQUENCE = /\\(?:([0-9a-fA-F]{1,6})\s?|([^]))/g;
+
+/**
+ * Read the `(name, keyword)` arguments `string()` and `element()` share.
+ * Missing or unrecognized keywords default to `first`.
+ *
+ * @param {string[]} args - the function's arguments, as the transformer split them
+ * @returns {{ name: string, keyword: string }|null} The name with its escapes
+ *   resolved, so `foo\.bar` and `foo\2e bar` are one name; pass it through
+ *   `CSS.escape` before writing it into CSS text. Null when the name is not
+ *   an identifier, which leaves the function for the browser to reject.
+ */
+export function parseOccurrenceCall(args) {
+	const name = args[0]?.trim();
+	if (!name || !IDENTIFIER.test(name)) return null;
+	const requested = args[1]?.trim();
+	return {
+		name: unescapeIdentifier(name),
+		keyword: KEYWORDS.includes(requested) ? requested : "first",
+	};
+}
+
+/**
+ * Test whether source text is one CSS identifier (CSS Syntax 3 §4.3.11),
+ * non-ASCII code points and escapes included.
+ *
+ * @param {string} text - Candidate string or running-element name, as written.
+ * @returns {boolean}
+ */
+export function isIdentifier(text) {
+	return IDENTIFIER.test(text);
+}
+
+/**
+ * Resolve the escapes in an identifier's source text to the name it denotes.
+ *
+ * @param {string} text - An identifier as written, e.g. `foo\.bar` or `\31 23`.
+ * @returns {string} The logical name, e.g. `foo.bar` or `123`.
+ */
+export function unescapeIdentifier(text) {
+	return text.replace(ESCAPE_SEQUENCE, (match, hex, char) => {
+		if (!hex) return char;
+		const code = parseInt(hex, 16);
+		// CSS Syntax 3 §4.3.7: zero, surrogates and out-of-range values become U+FFFD.
+		const invalid = code === 0 || code > 0x10ffff || (code >= 0xd800 &amp;&amp; code &lt;= 0xdfff);
+		return invalid ? "\uFFFD" : String.fromCodePoint(code);
+	});
+}
+
+/**
+ * Non-text content counted by opensFragment when deciding what opens a page.
+ */
+const REPLACED = new Set([
+	"br",
+	"canvas",
+	"embed",
+	"hr",
+	"iframe",
+	"img",
+	"input",
+	"object",
+	"svg",
+	"video",
+]);
+
+/**
+ * Resolve one name's occurrences on one fragmentainer.
+ *
+ * Pages with no assignment retain the entry value, keeping running headers
+ * on pages after the heading that supplied them.
+ *
+ * @param {Array} occurrences - the page's occurrences, in document order
+ * @param {*} entry - the value carried in from the preceding fragmentainer
+ * @param {boolean} opensFragment - the first occurrence is what opens the page
+ * @param {*} empty - what `first-except` yields on a page that does assign
+ * @returns {Object} one value per keyword
+ */
+export function selectPerKeyword(occurrences, entry, opensFragment, empty) {
+	if (occurrences.length === 0) {
+		return { first: entry, start: entry, last: entry, "first-except": entry };
+	}
+	return {
+		first: occurrences[0],
+		// CSS GCPM §1.1.2: start uses the entry value unless the assignment opens the page.
+		start: opensFragment ? occurrences[0] : entry,
+		last: occurrences[occurrences.length - 1],
+		"first-except": empty,
+	};
+}
+
+/**
+ * The value a page hands to the next one: its last occurrence, or the entry
+ * value when it has none.
+ *
+ * @param {Array} occurrences
+ * @param {*} entry
+ * @returns {*}
+ */
+export function exitValue(occurrences, entry) {
+	return occurrences.length ? occurrences[occurrences.length - 1] : entry;
+}
+
+/**
+ * Test whether an occurrence has no preceding text or listed non-text content.
+ *
+ * Ancestors and whitespace-only text are ignored. Visibility, geometry, and
+ * decorations on other empty elements are not inspected.
+ *
+ * @param {Node} root - the composed fragmentainer's content
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function opensFragment(root, element) {
+	if (!root || !element) return false;
+	const walker = root.ownerDocument.createTreeWalker(
+		root,
+		NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+	);
+	let node = walker.nextNode();
+	while (node &amp;&amp; node !== element) {
+		if (node.nodeType === Node.TEXT_NODE) {
+			if (node.data.trim() !== "") return false;
+		} else if (!node.contains(element) &amp;&amp; REPLACED.has(node.localName)) {
+			return false;
+		}
+		node = walker.nextNode();
+	}
+	return node === element;
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="ComposedValues.html">ComposedValues</a></li><li><a href="Footnote.html">Footnote</a></li><li><a href="FootnoteCounterEvaluator.html">FootnoteCounterEvaluator</a></li><li><a href="Handler.html">Handler</a></li><li><a href="NamedStrings.html">NamedStrings</a></li><li><a href="PageCascade.html">PageCascade</a></li><li><a href="PageCounter.html">PageCounter</a></li><li><a href="PagedDocument.html">PagedDocument</a></li><li><a href="PagedMarginBox.html">PagedMarginBox</a></li><li><a href="PagedMarginContent.html">PagedMarginContent</a></li><li><a href="PagedMargins.html">PagedMargins</a></li><li><a href="PagedPage.html">PagedPage</a></li><li><a href="PagedPreview.html">PagedPreview</a></li><li><a href="PaginationContext.html">PaginationContext</a></li><li><a href="Paginator.html">Paginator</a></li><li><a href="PrintStyleSheet.html">PrintStyleSheet</a></li><li><a href="RunningElements.html">RunningElements</a></li><li><a href="Stamps.html">Stamps</a></li><li><a href="TargetCounters.html">TargetCounters</a></li><li><a href="TargetText.html">TargetText</a></li></ul><h3>Global</h3><ul><li><a href="global.html#DEFERRED">DEFERRED</a></li><li><a href="global.html#FLOAT">FLOAT</a></li><li><a href="global.html#GENERATED">GENERATED</a></li><li><a href="global.html#KEYWORDS">KEYWORDS</a></li><li><a href="global.html#MARGIN_BOXES">MARGIN_BOXES</a></li><li><a href="global.html#PASSES">PASSES</a></li><li><a href="global.html#REPLACED">REPLACED</a></li><li><a href="global.html#TRAILING_PSEUDO">TRAILING_PSEUDO</a></li><li><a href="global.html#addTokens">addTokens</a></li><li><a href="global.html#any">any</a></li><li><a href="global.html#apply">apply</a></li><li><a href="global.html#applyOperations">applyOperations</a></li><li><a href="global.html#atMediaRules">atMediaRules</a></li><li><a href="global.html#atPageRules">atPageRules</a></li><li><a href="global.html#attrValue">attrValue</a></li><li><a href="global.html#box">box</a></li><li><a href="global.html#breakBeforeBox">breakBeforeBox</a></li><li><a href="global.html#buildAtPageRules">buildAtPageRules</a></li><li><a href="global.html#buildDeclarations">buildDeclarations</a></li><li><a href="global.html#buildPagedSelector">buildPagedSelector</a></li><li><a href="global.html#buildPagedVariableDeclarations">buildPagedVariableDeclarations</a></li><li><a href="global.html#buildPagedVariableRules">buildPagedVariableRules</a></li><li><a href="global.html#cascadePageRule">cascadePageRule</a></li><li><a href="global.html#cascadeVarSides">cascadeVarSides</a></li><li><a href="global.html#classifyPrintMedia">classifyPrintMedia</a></li><li><a href="global.html#collectAllPageData">collectAllPageData</a></li><li><a href="global.html#collectOriginalStyleNodes">collectOriginalStyleNodes</a></li><li><a href="global.html#collectReferences">collectReferences</a></li><li><a href="global.html#collectRules">collectRules</a></li><li><a href="global.html#composedScope">composedScope</a></li><li><a href="global.html#config">config</a></li><li><a href="global.html#coreRules">coreRules</a></li><li><a href="global.html#counterOperations">counterOperations</a></li><li><a href="global.html#createPageProbe">createPageProbe</a></li><li><a href="global.html#createSourceState">createSourceState</a></li><li><a href="global.html#createWarner">createWarner</a></li><li><a href="global.html#createdCounters">createdCounters</a></li><li><a href="global.html#cssString">cssString</a></li><li><a href="global.html#decorateForFootnoteArea">decorateForFootnoteArea</a></li><li><a href="global.html#defaultPageSize">defaultPageSize</a></li><li><a href="global.html#dependsOnPosition">dependsOnPosition</a></li><li><a href="global.html#distinguishNested">distinguishNested</a></li><li><a href="global.html#elementSelector">elementSelector</a></li><li><a href="global.html#exitValue">exitValue</a></li><li><a href="global.html#expandBleed">expandBleed</a></li><li><a href="global.html#expandBoxSides">expandBoxSides</a></li><li><a href="global.html#extractPageData">extractPageData</a></li><li><a href="global.html#extractPagePrelude">extractPagePrelude</a></li><li><a href="global.html#extractPagePreludes">extractPagePreludes</a></li><li><a href="global.html#fetchStylesheet">fetchStylesheet</a></li><li><a href="global.html#findById">findById</a></li><li><a href="global.html#flowBoundaries">flowBoundaries</a></li><li><a href="global.html#followedSelector">followedSelector</a></li><li><a href="global.html#footnoteEntries">footnoteEntries</a></li><li><a href="global.html#footnotePseudo">footnotePseudo</a></li><li><a href="global.html#footnoteRules">footnoteRules</a></li><li><a href="global.html#generatedSelector">generatedSelector</a></li><li><a href="global.html#getMargin">getMargin</a></li><li><a href="global.html#hasAncestorIn">hasAncestorIn</a></li><li><a href="global.html#hasFootnoteIncrement">hasFootnoteIncrement</a></li><li><a href="global.html#isDisplayNone">isDisplayNone</a></li><li><a href="global.html#isHidden">isHidden</a></li><li><a href="global.html#isIdentifier">isIdentifier</a></li><li><a href="global.html#isPageSize">isPageSize</a></li><li><a href="global.html#listedMarginBoxes">listedMarginBoxes</a></li><li><a href="global.html#loadStylesheets">loadStylesheets</a></li><li><a href="global.html#lookupTarget">lookupTarget</a></li><li><a href="global.html#markKeywords">markKeywords</a></li><li><a href="global.html#matchNestedRules">matchNestedRules</a></li><li><a href="global.html#matchOccurrences">matchOccurrences</a></li><li><a href="global.html#opensFragment">opensFragment</a></li><li><a href="global.html#operates">operates</a></li><li><a href="global.html#operatesOnFootnote">operatesOnFootnote</a></li><li><a href="global.html#pageOperations">pageOperations</a></li><li><a href="global.html#pageSizeMediaRules">pageSizeMediaRules</a></li><li><a href="global.html#pagedHandlers">pagedHandlers</a></li><li><a href="global.html#parseNth">parseNth</a></li><li><a href="global.html#parseOccurrenceCall">parseOccurrenceCall</a></li><li><a href="global.html#parseTargetText">parseTargetText</a></li><li><a href="global.html#partStyledMarginBoxes">partStyledMarginBoxes</a></li><li><a href="global.html#printMediaFor">printMediaFor</a></li><li><a href="global.html#projectMarginDeclarations">projectMarginDeclarations</a></li><li><a href="global.html#pseudoText">pseudoText</a></li><li><a href="global.html#quoteCssString">quoteCssString</a></li><li><a href="global.html#reaches">reaches</a></li><li><a href="global.html#readFootnoteDisplay">readFootnoteDisplay</a></li><li><a href="global.html#readFootnotePolicy">readFootnotePolicy</a></li><li><a href="global.html#readMediaQuery">readMediaQuery</a></li><li><a href="global.html#ready">ready</a></li><li><a href="global.html#registerHandlers">registerHandlers</a></li><li><a href="global.html#registerStringSet">registerStringSet</a></li><li><a href="global.html#registered">registered</a></li><li><a href="global.html#removeOriginalStyles">removeOriginalStyles</a></li><li><a href="global.html#removeStyleAttribute">removeStyleAttribute</a></li><li><a href="global.html#resolveBleed">resolveBleed</a></li><li><a href="global.html#resolveEntries">resolveEntries</a></li><li><a href="global.html#resolveNesting">resolveNesting</a></li><li><a href="global.html#resolvePageContextData">resolvePageContextData</a></li><li><a href="global.html#resolvePageSize">resolvePageSize</a></li><li><a href="global.html#resolveRenderTo">resolveRenderTo</a></li><li><a href="global.html#resolveTarget">resolveTarget</a></li><li><a href="global.html#resumesSeveralFlows">resumesSeveralFlows</a></li><li><a href="global.html#safeMatches">safeMatches</a></li><li><a href="global.html#selectPerKeyword">selectPerKeyword</a></li><li><a href="global.html#serializeScalarCounters">serializeScalarCounters</a></li><li><a href="global.html#sourceDeclarations">sourceDeclarations</a></li><li><a href="global.html#sourceText">sourceText</a></li><li><a href="global.html#splitTopLevel">splitTopLevel</a></li><li><a href="global.html#stampGenerated">stampGenerated</a></li><li><a href="global.html#testsPageSize">testsPageSize</a></li><li><a href="global.html#toPhysicalSides">toPhysicalSides</a></li><li><a href="global.html#tokenize">tokenize</a></li><li><a href="global.html#unescapeIdentifier">unescapeIdentifier</a></li><li><a href="global.html#unquote">unquote</a></li><li><a href="global.html#usedFootnoteDisplay">usedFootnoteDisplay</a></li><li><a href="global.html#valueProperty">valueProperty</a></li><li><a href="global.html#walk">walk</a></li><li><a href="global.html#withCountersInScope">withCountersInScope</a></li><li><a href="global.html#withoutFootnote">withoutFootnote</a></li><li><a href="global.html#wrapInMedia">wrapInMedia</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Tue Dec 29 2026 14:58:17 GMT+0100 (Central European Standard Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
