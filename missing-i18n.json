@@ -339,6 +339,14 @@
     ]},
 
     {
+    "src": "./src/content/en/journal/2026-12-30-jsdocs-and-i11y.md",
+    "link": "/posts/en/jsdocs-international/",
+    "unit": "JSdocs international",
+    "langs": [{ "fr": true },
+    {"en": true}
+    ]},
+
+    {
     "src": "./src/content/en/examples/cetf.md",
     
     "unit": "C & F Éditions",
@@ -510,14 +518,6 @@
     "src": "./src/content/en/templates/juanlespins.md",
     "link": "/templates/juan-les-pins/",
     "unit": "Juan-les-Pins",
-    "langs": [
-    {"en": true}
-    ]},
-
-    {
-    "src": "./src/content/en/journal/2026-12-30-jsdocs-and-i11y.md",
-    "link": "/posts/en/jsdocs-international/",
-    "unit": "JSdocs international",
     "langs": [
     {"en": true}
     ]}
