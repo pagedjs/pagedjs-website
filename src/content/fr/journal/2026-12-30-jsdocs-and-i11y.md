@@ -10,7 +10,7 @@ lang: fr
 
 Depuis le début, Paged.js est un projet international.
 
-Quand Coko nous a réunis pour démarrer Paged.js, Fred était aux États-Unis, j’étais dans le sud de la France, Adam en Nouvelle-Zélande, et le reste de l’équipe entre le Kénya, l’Inde, la Grèce, l’Afrique du Sud, pour n’en nommer que quelques uns. 
+Quand Coko nous a réunis pour démarrer Paged.js, Fred était aux États-Unis, j’étais en France, Adam en Nouvelle-Zélande, et le reste de l’équipe entre le Kenya, l’Inde, la Grèce, l’Afrique du Sud, pour n’en nommer que quelques uns. 
 
 Et si l’anglais nous a permis de travailler ensemble, et souvent un anglais dont l’exactitude littérale n’était pas le but premier. La réalité, c’est que l’on s’est souvent retrouvé à essayer de traduire un truc en anglais, qui n’avait pas vraiment d’équivalent. Alors on partage un peu plus de notre culture en expliquant comment la langue décrit le monde de son propre point de vue.  
 
