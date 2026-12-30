@@ -28,8 +28,8 @@ D’ailleurs, en parlant de documentation, nous en avons profité pour intégrer
 
 Pour la version paged.js 1, nous utilisons documentation.js qui nous permet de décrire les types de nos méthodes directement dans le code (de manière un peu plus sémantique que jsdocs. Il est peu probable que cet espace soit un jour traduit, mais sait-on jamais.
 
-Pour finir, sur toutes les pages du site qui n’ont pas encore de traduction, nous invitons à participer à la traduction. Mais comme nous ne souhaitons pas non plus devoir gérer une quantité de code produit avec des LLM, nous préférons faire connaissances avec les participants avant de voir s’ouvrir quantité de pull request. Aussi, si vous souhaitez donner un coup de main, envoyez un mail et on sera ravi de vous accompagner.
+Pour finir, sur toutes les pages du site qui n’ont pas encore de traduction, nous invitons à participer à celle-ci. Mais comme nous ne souhaitons pas non plus devoir gérer une quantité de code produit avec des LLM, nous préférons faire connaissances avec les participants avant de voir s’ouvrir quantité de pull request. Aussi, si vous souhaitez donner un coup de main, envoyez un mail et on sera ravi de vous accompagner.
 
-Kirolos Nabil a proposé son aide pour une version arabe l’année dernière, qui est passé complètement sous les radars. Si jamais vous souhaitez reprendre le flambeau, on peut se retrouver ici: [https://github.com/pagedjs/pagedjs-website/issues]()
+Kirolos Nabil a proposé son aide pour une version arabe l’année dernière, qui est passé complètement sous les radars. Si jamais vous souhaitez reprendre le flambeau, on peut se retrouver ici: [https://github.com/pagedjs/pagedjs-website/issues/12](). Il existe aussi une branche pour une version espagnole, où tout est prêt, si vous vous sentez de venir participer.
 
-Bonne journée !
+Vous souhaitant une excellente année 2027.

@@ -20,16 +20,23 @@ Therefore, I made the promise to myself to try and make this internationalizatio
 
 So this is it, paged.js website is now updates (it’s been tested for the last 6 months) to manage multiple languages. We’re still using Eleventy (and made a bunch of custom code for it) to allow internationalization in every sections of the site. 
 
-Not everything is translated yet, but we’re getting into that piece by piece. And with the new paged.js most of the documentation will need to be updated. 
+Not everything is translated yet, but we’re getting into that piece by piece. And with the new paged.js most of the documentation will need to be updated anyway. And since we ’re  talking about documentation, we also did some work to implement jsdocs generation for most of the functions and methods, making it easier to look into the code for developers. 
 
-The way this work is quite simple. Each page on the site, each entry of the doc and the journal has its own id that we use to map the translations. If a page exist in multiple lang, you can switch to the lang easily. And you can read the content in all the available languages on the site. 
+The reference doc for 0.5 is available on https://pagedjs.org/devdocs, but we manage to add this to paged.js 1.0 alpha (you’ll be able to go through it on https://pagedjs.org/1.0.0-alpha/devdocs). 
 
-On all the not translated page, we have a small text to invite folks to help if they feel like it. We the exponential LLM work that happens in the open source software right now, we feel that we want to discuss with folks before we get new features and tools up, thus, we want to get a conversation before a pull request. 
+The docs for 1.0 alpha is made with documentation.js but it does basically what jsdocs is doing: creating a huge reference list of all the code that exists in paged.js, which is the beginning of the documentation for the new paged.js that will be updated over 2027.  There is very little luck that this get translated later on, as the documentation tends to live in english, but we may find a way if one of you want to work on this.
 
-The second bit of info is that we managed to set jsdocs for most of the code. 
+On all the not translated page, we have a small text to invite folks to help if they feel like it. We the exponential LLM work that happens in the open source software right now, we feel that we want to discuss with folks before we get new features and tools up, thus, we want to get a conversation before any pull request to make sure we understand each other about what’s needed and what we want to do next.
 
-The jsdocs for 0.5 is available on https://pagedjs.org/devdocs, but we manage to add this to paged.js 1.0 alpha (you’ll be able to go through it on https://pagedjs.org/1.0.0-alpha/devdocs). 
+One last thing, Kirolos Nabil proposed their help to make an arabic version last year, but somehow, it went through the radar and we missed the message. If you want to participate, there is already [an issue on github](https://github.com/pagedjs/pagedjs-website/issues/12). There is also a branch where Spanish is set up, where all is ready to be translated if you feel to come and play with us.
 
-The docs for 1.0 alpha is made with documentation.js but it does basically what jsdocs is doing: creating a huge references of all the code that exists in paged.js, which is the beginning of the documentation for the new paged.js that will be updated over 2027.  
+In the meantime, i wish you all a good end of the year, and a pretty cool beginning of the year.
+
+
+
+
+
+
+
 
 Have a good day folks!
