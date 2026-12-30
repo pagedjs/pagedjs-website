@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: print-stylesheet/utils/loadStylesheets.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: print-stylesheet/utils/loadStylesheets.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import { classifyPrintMedia } from "./printMedia.js";
+
+const LINK_SELECTOR = "link[rel=\"stylesheet\"]";
+const STYLE_SELECTOR = "style";
+const FETCH_TIMEOUT_MS = 10000;
+// A serialized media query: `[not|only] &lt;type> [and &lt;condition>]`, or a bare condition.
+const MEDIA_QUERY_RE = /^(?:(not|only)\s+)?(?!(?:not|only|and)\b)([a-z][\w-]*)(?:\s+and\s+([\s\S]+))?$/i;
+// A run of leading whitespace, comments and statement at-rules that may open a sheet.
+const LEADING_STATEMENT_RE = /^(?:\s+|\/\*[\s\S]*?\*\/|@(charset|import|layer|namespace)\b(?:[^;{"']|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')*;)/i;
+
+/**
+ * Collect publication styles in DOM order, retaining each node's URL base.
+ *
+ * @param {{root?: ParentNode, roots?: ParentNode[], fetchImpl?: typeof fetch, timeoutMs?: number, remove?: boolean}} [options]
+ * @returns {Promise&lt;Array&lt;{css: string, cssBaseURL: string}>>}
+ */
+export async function loadStylesheets(options = {}) {
+	if (typeof document === "undefined") return [];
+
+	const {
+		root = document,
+		roots = [root],
+		fetchImpl = globalThis.fetch,
+		timeoutMs = FETCH_TIMEOUT_MS,
+		remove = false,
+	} = options;
+
+	const styleNodes = new Map(roots.filter(Boolean).flatMap(collectOriginalStyleNodes));
+
+	const loaded = await Promise.all([...styleNodes].map(async ([node, printMedia]) => {
+		// Template contents: their inert owner document has an about:blank base.
+		const cssBaseURL = node.baseURI === "about:blank" ? document.baseURI : node.baseURI;
+		let entry = null;
+		if (node.tagName === "LINK") {
+			entry = await fetchStylesheet(node.getAttribute("href"), {
+				fetchImpl,
+				timeoutMs,
+				baseURL: cssBaseURL,
+			});
+		} else if (node.tagName === "STYLE" &amp;&amp; node.textContent) {
+			entry = { css: node.textContent, cssBaseURL };
+		}
+		if (entry &amp;&amp; printMedia) entry.css = wrapInMedia(entry.css, printMedia);
+		return { node, entry };
+	}));
+
+	const entries = [];
+	for (const { node, entry } of loaded) {
+		if (!entry) continue;
+		entries.push(entry);
+		if (remove) node.remove();
+	}
+	return entries;
+}
+
+/**
+ * Remove original `&lt;style>` / `&lt;link rel="stylesheet">` nodes from the DOM
+ * without fetching anything — used when the caller supplies explicit
+ * stylesheets and just needs to prevent the on-page originals from
+ * double-applying.
+ *
+ * @param {ParentNode} [root=document] - Publication or document containing styles.
+ * @returns {void}
+ */
+export function removeOriginalStyles(root = document) {
+	if (typeof document === "undefined") return;
+	for (const [node] of collectOriginalStyleNodes(root)) {
+		node.remove();
+	}
+}
+
+/**
+ * Fetch a single stylesheet URL into a `{ css, cssBaseURL }` entry.
+ * Returns `null` on invalid URLs, non-OK responses, or fetch errors,
+ * with a console warning.
+ *
+ * @param {string} href - Absolute URL or URL relative to the supplied base.
+ * @param {{fetchImpl?: typeof fetch, timeoutMs?: number, baseURL?: string}} [options]
+ * @returns {Promise&lt;{css: string, cssBaseURL: string}|null>}
+ */
+export async function fetchStylesheet(href, options = {}) {
+	const {
+		fetchImpl = globalThis.fetch,
+		timeoutMs = FETCH_TIMEOUT_MS,
+		baseURL = typeof document !== "undefined" ? document.baseURI : undefined,
+	} = options;
+
+	if (!href) return null;
+
+	let cssURL;
+	try {
+		cssURL = new URL(href, baseURL).href;
+	} catch (err) {
+		console.warn(`Invalid stylesheet URL: ${href}`, err);
+		return null;
+	}
+
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), timeoutMs);
+	try {
+		const res = await fetchImpl(cssURL, {
+			signal: controller.signal,
+			headers: { Accept: "text/css,*/*;q=0.1" },
+		});
+		if (!res.ok) {
+			console.warn(`Failed to fetch stylesheet ${cssURL}: HTTP ${res.status}`);
+			return null;
+		}
+		return { css: await res.text(), cssBaseURL: cssURL };
+	} catch (err) {
+		console.warn(`Failed to fetch stylesheet ${cssURL}:`, err);
+		return null;
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+/**
+ * Find the style nodes the print pipeline takes over, each with the media
+ * its CSS still has to be gated by.
+ *
+ * @param {ParentNode} root
+ * @returns {Array&lt;[HTMLLinkElement|HTMLStyleElement, string]>}
+ */
+function collectOriginalStyleNodes(root) {
+	const nodes = [...root.querySelectorAll(`${LINK_SELECTOR}, ${STYLE_SELECTOR}`)];
+	return nodes.flatMap((node) => {
+		if (node.dataset &amp;&amp; node.dataset.pagedjsIgnore != null) return [];
+		const media = printMediaFor(node.getAttribute("media"));
+		// A sheet print can never match stays put, still styling the preview viewport.
+		return media === null ? [] : [[node, media]];
+	});
+}
+
+/**
+ * Resolve a `media` attribute against print, as the `@media` rule is.
+ *
+ * @param {string|null} attribute - The node's `media` attribute.
+ * @returns {string|null} `""` when print always matches, `null` when it never
+ *   does, otherwise the query list that still has to be evaluated.
+ */
+function printMediaFor(attribute) {
+	if (!attribute) return "";
+	// The browser parses the list; an invalid query serializes as `not all`.
+	const queries = [...new CSSStyleSheet({ media: attribute }).media];
+	if (queries.length === 0) return "";
+
+	const surviving = [];
+	for (const text of queries) {
+		const query = readMediaQuery(text);
+		const disposition = classifyPrintMedia(query);
+		if (disposition === "match") return "";
+		if (disposition === "condition") surviving.push(query.condition);
+		else if (disposition === "retain") surviving.push(text);
+	}
+	return surviving.length ? surviving.join(", ") : null;
+}
+
+/**
+ * @param {string} text - One query as `MediaList` serializes it.
+ * @returns {{modifier: string|null, mediaType: string|null, condition: string|null}}
+ */
+function readMediaQuery(text) {
+	const match = MEDIA_QUERY_RE.exec(text);
+	if (!match) return { modifier: null, mediaType: null, condition: text };
+	const [, modifier = null, mediaType, condition = null] = match;
+	return { modifier, mediaType, condition };
+}
+
+/**
+ * Gate a sheet's rules behind a media query list, as `&lt;link media>` does.
+ *
+ * Leading `@import`s move inside the block with the rest: the transformer
+ * inlines an `@import` wherever it sits, nesting the import's own media
+ * inside this one. `@namespace` has to stay at the top level to declare.
+ *
+ * @param {string} css
+ * @param {string} media - A media query list.
+ * @returns {string}
+ */
+function wrapInMedia(css, media) {
+	const hoisted = [];
+	const kept = [];
+	let rest = css;
+	for (let match; (match = LEADING_STATEMENT_RE.exec(rest)); rest = rest.slice(match[0].length)) {
+		(match[1]?.toLowerCase() === "namespace" ? hoisted : kept).push(match[0]);
+	}
+	return `${hoisted.join("")}@media ${media} {${kept.join("")}${rest}\n}`;
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="ComposedValues.html">ComposedValues</a></li><li><a href="Footnote.html">Footnote</a></li><li><a href="FootnoteCounterEvaluator.html">FootnoteCounterEvaluator</a></li><li><a href="Handler.html">Handler</a></li><li><a href="NamedStrings.html">NamedStrings</a></li><li><a href="PageCascade.html">PageCascade</a></li><li><a href="PageCounter.html">PageCounter</a></li><li><a href="PagedDocument.html">PagedDocument</a></li><li><a href="PagedMarginBox.html">PagedMarginBox</a></li><li><a href="PagedMarginContent.html">PagedMarginContent</a></li><li><a href="PagedMargins.html">PagedMargins</a></li><li><a href="PagedPage.html">PagedPage</a></li><li><a href="PagedPreview.html">PagedPreview</a></li><li><a href="PaginationContext.html">PaginationContext</a></li><li><a href="Paginator.html">Paginator</a></li><li><a href="PrintStyleSheet.html">PrintStyleSheet</a></li><li><a href="RunningElements.html">RunningElements</a></li><li><a href="Stamps.html">Stamps</a></li><li><a href="TargetCounters.html">TargetCounters</a></li><li><a href="TargetText.html">TargetText</a></li></ul><h3>Global</h3><ul><li><a href="global.html#DEFERRED">DEFERRED</a></li><li><a href="global.html#FLOAT">FLOAT</a></li><li><a href="global.html#GENERATED">GENERATED</a></li><li><a href="global.html#KEYWORDS">KEYWORDS</a></li><li><a href="global.html#MARGIN_BOXES">MARGIN_BOXES</a></li><li><a href="global.html#PASSES">PASSES</a></li><li><a href="global.html#REPLACED">REPLACED</a></li><li><a href="global.html#TRAILING_PSEUDO">TRAILING_PSEUDO</a></li><li><a href="global.html#addTokens">addTokens</a></li><li><a href="global.html#any">any</a></li><li><a href="global.html#apply">apply</a></li><li><a href="global.html#applyOperations">applyOperations</a></li><li><a href="global.html#atMediaRules">atMediaRules</a></li><li><a href="global.html#atPageRules">atPageRules</a></li><li><a href="global.html#attrValue">attrValue</a></li><li><a href="global.html#box">box</a></li><li><a href="global.html#breakBeforeBox">breakBeforeBox</a></li><li><a href="global.html#buildAtPageRules">buildAtPageRules</a></li><li><a href="global.html#buildDeclarations">buildDeclarations</a></li><li><a href="global.html#buildPagedSelector">buildPagedSelector</a></li><li><a href="global.html#buildPagedVariableDeclarations">buildPagedVariableDeclarations</a></li><li><a href="global.html#buildPagedVariableRules">buildPagedVariableRules</a></li><li><a href="global.html#cascadePageRule">cascadePageRule</a></li><li><a href="global.html#cascadeVarSides">cascadeVarSides</a></li><li><a href="global.html#classifyPrintMedia">classifyPrintMedia</a></li><li><a href="global.html#collectAllPageData">collectAllPageData</a></li><li><a href="global.html#collectOriginalStyleNodes">collectOriginalStyleNodes</a></li><li><a href="global.html#collectReferences">collectReferences</a></li><li><a href="global.html#collectRules">collectRules</a></li><li><a href="global.html#composedScope">composedScope</a></li><li><a href="global.html#config">config</a></li><li><a href="global.html#coreRules">coreRules</a></li><li><a href="global.html#counterOperations">counterOperations</a></li><li><a href="global.html#createPageProbe">createPageProbe</a></li><li><a href="global.html#createSourceState">createSourceState</a></li><li><a href="global.html#createWarner">createWarner</a></li><li><a href="global.html#createdCounters">createdCounters</a></li><li><a href="global.html#cssString">cssString</a></li><li><a href="global.html#decorateForFootnoteArea">decorateForFootnoteArea</a></li><li><a href="global.html#defaultPageSize">defaultPageSize</a></li><li><a href="global.html#dependsOnPosition">dependsOnPosition</a></li><li><a href="global.html#distinguishNested">distinguishNested</a></li><li><a href="global.html#elementSelector">elementSelector</a></li><li><a href="global.html#exitValue">exitValue</a></li><li><a href="global.html#expandBleed">expandBleed</a></li><li><a href="global.html#expandBoxSides">expandBoxSides</a></li><li><a href="global.html#extractPageData">extractPageData</a></li><li><a href="global.html#extractPagePrelude">extractPagePrelude</a></li><li><a href="global.html#extractPagePreludes">extractPagePreludes</a></li><li><a href="global.html#fetchStylesheet">fetchStylesheet</a></li><li><a href="global.html#findById">findById</a></li><li><a href="global.html#flowBoundaries">flowBoundaries</a></li><li><a href="global.html#followedSelector">followedSelector</a></li><li><a href="global.html#footnoteEntries">footnoteEntries</a></li><li><a href="global.html#footnotePseudo">footnotePseudo</a></li><li><a href="global.html#footnoteRules">footnoteRules</a></li><li><a href="global.html#generatedSelector">generatedSelector</a></li><li><a href="global.html#getMargin">getMargin</a></li><li><a href="global.html#hasAncestorIn">hasAncestorIn</a></li><li><a href="global.html#hasFootnoteIncrement">hasFootnoteIncrement</a></li><li><a href="global.html#isDisplayNone">isDisplayNone</a></li><li><a href="global.html#isHidden">isHidden</a></li><li><a href="global.html#isIdentifier">isIdentifier</a></li><li><a href="global.html#isPageSize">isPageSize</a></li><li><a href="global.html#listedMarginBoxes">listedMarginBoxes</a></li><li><a href="global.html#loadStylesheets">loadStylesheets</a></li><li><a href="global.html#lookupTarget">lookupTarget</a></li><li><a href="global.html#markKeywords">markKeywords</a></li><li><a href="global.html#matchNestedRules">matchNestedRules</a></li><li><a href="global.html#matchOccurrences">matchOccurrences</a></li><li><a href="global.html#opensFragment">opensFragment</a></li><li><a href="global.html#operates">operates</a></li><li><a href="global.html#operatesOnFootnote">operatesOnFootnote</a></li><li><a href="global.html#pageOperations">pageOperations</a></li><li><a href="global.html#pageSizeMediaRules">pageSizeMediaRules</a></li><li><a href="global.html#pagedHandlers">pagedHandlers</a></li><li><a href="global.html#parseNth">parseNth</a></li><li><a href="global.html#parseOccurrenceCall">parseOccurrenceCall</a></li><li><a href="global.html#parseTargetText">parseTargetText</a></li><li><a href="global.html#partStyledMarginBoxes">partStyledMarginBoxes</a></li><li><a href="global.html#printMediaFor">printMediaFor</a></li><li><a href="global.html#projectMarginDeclarations">projectMarginDeclarations</a></li><li><a href="global.html#pseudoText">pseudoText</a></li><li><a href="global.html#quoteCssString">quoteCssString</a></li><li><a href="global.html#reaches">reaches</a></li><li><a href="global.html#readFootnoteDisplay">readFootnoteDisplay</a></li><li><a href="global.html#readFootnotePolicy">readFootnotePolicy</a></li><li><a href="global.html#readMediaQuery">readMediaQuery</a></li><li><a href="global.html#ready">ready</a></li><li><a href="global.html#registerHandlers">registerHandlers</a></li><li><a href="global.html#registerStringSet">registerStringSet</a></li><li><a href="global.html#registered">registered</a></li><li><a href="global.html#removeOriginalStyles">removeOriginalStyles</a></li><li><a href="global.html#removeStyleAttribute">removeStyleAttribute</a></li><li><a href="global.html#resolveBleed">resolveBleed</a></li><li><a href="global.html#resolveEntries">resolveEntries</a></li><li><a href="global.html#resolveNesting">resolveNesting</a></li><li><a href="global.html#resolvePageContextData">resolvePageContextData</a></li><li><a href="global.html#resolvePageSize">resolvePageSize</a></li><li><a href="global.html#resolveRenderTo">resolveRenderTo</a></li><li><a href="global.html#resolveTarget">resolveTarget</a></li><li><a href="global.html#resumesSeveralFlows">resumesSeveralFlows</a></li><li><a href="global.html#safeMatches">safeMatches</a></li><li><a href="global.html#selectPerKeyword">selectPerKeyword</a></li><li><a href="global.html#serializeScalarCounters">serializeScalarCounters</a></li><li><a href="global.html#sourceDeclarations">sourceDeclarations</a></li><li><a href="global.html#sourceText">sourceText</a></li><li><a href="global.html#splitTopLevel">splitTopLevel</a></li><li><a href="global.html#stampGenerated">stampGenerated</a></li><li><a href="global.html#testsPageSize">testsPageSize</a></li><li><a href="global.html#toPhysicalSides">toPhysicalSides</a></li><li><a href="global.html#tokenize">tokenize</a></li><li><a href="global.html#unescapeIdentifier">unescapeIdentifier</a></li><li><a href="global.html#unquote">unquote</a></li><li><a href="global.html#usedFootnoteDisplay">usedFootnoteDisplay</a></li><li><a href="global.html#valueProperty">valueProperty</a></li><li><a href="global.html#walk">walk</a></li><li><a href="global.html#withCountersInScope">withCountersInScope</a></li><li><a href="global.html#withoutFootnote">withoutFootnote</a></li><li><a href="global.html#wrapInMedia">wrapInMedia</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Tue Dec 29 2026 14:58:17 GMT+0100 (Central European Standard Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

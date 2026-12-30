@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: components/PagedMargins/PagedMargins.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: components/PagedMargins/PagedMargins.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import { LitElement, html, css, nothing } from "lit";
+
+/**
+ * @typedef {TemplateResult} TemplateResult
+ */
+
+
+/**
+ * `&lt;paged-margin-box>` - private component used within the PagedMargins
+ * Shadow DOM. It has no shadow root: the named `&lt;slot>` that `&lt;paged-margins>`
+ * places in each box renders as the box's own child.
+ *
+ * @element paged-margin-box
+ */
+export class PagedMarginBox extends HTMLElement {
+	/**
+	 * Returns the nodes slotted in the marginBox: the box's element and text
+	 * children, with each child `&lt;slot>` replaced by its flattened assigned
+	 * nodes, or by its fallback content when nothing is assigned. A box with no
+	 * child slot returns its own element and text children.
+	 *
+	 * @returns {Node[]} - Array of slotted nodes
+	 */
+	get slottedNodes () {
+		// DOM §4.2.2.3 find flattened slottables: a slot outside a shadow tree
+		// is not expanded, it is a slottable element like any other.
+		const inShadowTree = this.getRootNode() instanceof ShadowRoot;
+		return Array.from(this.childNodes).flatMap((node) => {
+			if (inShadowTree &amp;&amp; node instanceof HTMLSlotElement) {
+				return node.assignedNodes({ flatten: true });
+			}
+			const slottable = node.nodeType === Node.ELEMENT_NODE ||
+				node.nodeType === Node.TEXT_NODE;
+			return slottable ? [node] : [];
+		});
+	}
+
+	/**
+	 * Returns the elements slotted in the marginBox.
+	 *
+	 * @returns {Element[]} - Array of slotted elements
+	 */
+	get slottedElements () {
+		return this.slottedNodes.filter((node) => node.nodeType === Node.ELEMENT_NODE);
+	}
+}
+
+
+/**
+ * `&lt;paged-margin-content>` - Component used to assign text
+ * content to a PagedMarginBox. It has no shadow root; its children render
+ * as its own children.
+ *
+ * @element paged-margin-content
+ */
+export class PagedMarginContent extends HTMLElement {}
+
+
+/**
+ * Object with references to the PagedMarginBoxes within a PagedMargins component.
+ *
+ * @typedef {Object} PagedMarginsMarginBoxes
+ * @property {null|PagedMarginBox} topLeftCorner - the top left corner PagedMarginBox, or null
+ * @property {null|PagedMarginBox} topLeft - the top left PagedMarginBox, or null
+ * @property {null|PagedMarginBox} topCenter - the top center PagedMarginBox, or null
+ * @property {null|PagedMarginBox} topRight - the top right PagedMarginBox, or null
+ * @property {null|PagedMarginBox} topRightCorner - the top right corner PagedMarginBox, or null
+ * @property {null|PagedMarginBox} leftTop - the left top PagedMarginBox, or null
+ * @property {null|PagedMarginBox} leftMiddle - the left middle PagedMarginBox, or null
+ * @property {null|PagedMarginBox} leftBottom - the left bottom PagedMarginBox, or null
+ * @property {null|PagedMarginBox} rightTop - the right top PagedMarginBox, or null
+ * @property {null|PagedMarginBox} rightMiddle - the right middle PagedMarginBox, or null
+ * @property {null|PagedMarginBox} rightBottom - the right bottom PagedMarginBox, or null
+ * @property {null|PagedMarginBox} bottomLeftCorner - the bottom left corner PagedMarginBox, or null
+ * @property {null|PagedMarginBox} bottomLeft - the bottom left PagedMarginBox, or null
+ * @property {null|PagedMarginBox} bottomCenter - the bottom center PagedMarginBox, or null
+ * @property {null|PagedMarginBox} bottomRight - the bottom right PagedMarginBox, or null
+ * @property {null|PagedMarginBox} bottomRightCorner - the bottom right corner PagedMarginBox, or null
+ */
+
+/**
+ * The sixteen page-margin boxes, in spec order (css-page-3 §5).
+ * https://www.w3.org/TR/css-page-3/#margin-boxes
+ */
+export const MARGIN_BOXES = [
+	"top-left-corner",
+	"top-left",
+	"top-center",
+	"top-right",
+	"top-right-corner",
+	"left-top",
+	"left-middle",
+	"left-bottom",
+	"right-top",
+	"right-middle",
+	"right-bottom",
+	"bottom-left-corner",
+	"bottom-left",
+	"bottom-center",
+	"bottom-right",
+	"bottom-right-corner",
+];
+
+/**
+ * The margin boxes a `margin-boxes` attribute lists, in spec order.
+ *
+ * @param {string|null} value - The attribute value: box names separated by
+ *   ASCII whitespace. Unknown names are ignored.
+ * @returns {string[]} Every box when the attribute is absent.
+ */
+export function listedMarginBoxes(value) {
+	if (value == null) return MARGIN_BOXES;
+	const listed = new Set(value.split(/[\t\n\f\r ]+/));
+	return MARGIN_BOXES.filter((box) => listed.has(box));
+}
+
+const BOXES = {
+	"top-left-corner": html`
+		&lt;paged-margin-box id="top-left-corner" part="margin-box top left corner top-left-corner">
+			&lt;slot name="top-left-corner">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"top-left": html`
+		&lt;paged-margin-box id="top-left" part="margin-box top top-left">
+			&lt;slot name="top-left">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"top-center": html`
+		&lt;paged-margin-box id="top-center" part="margin-box top top-center">
+			&lt;slot name="top-center">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"top-right": html`
+		&lt;paged-margin-box id="top-right" part="margin-box top top-right">
+			&lt;slot name="top-right">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"top-right-corner": html`
+		&lt;paged-margin-box id="top-right-corner" part="margin-box top right corner top-right-corner">
+			&lt;slot name="top-right-corner">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"left-top": html`
+		&lt;paged-margin-box id="left-top" part="margin-box left left-top">
+			&lt;slot name="left-top">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"left-middle": html`
+		&lt;paged-margin-box id="left-middle" part="margin-box left left-middle">
+			&lt;slot name="left-middle">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"left-bottom": html`
+		&lt;paged-margin-box id="left-bottom" part="margin-box left left-bottom">
+			&lt;slot name="left-bottom">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"right-top": html`
+		&lt;paged-margin-box id="right-top" part="margin-box right right-top">
+			&lt;slot name="right-top">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"right-middle": html`
+		&lt;paged-margin-box id="right-middle" part="margin-box right right-middle">
+			&lt;slot name="right-middle">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"right-bottom": html`
+		&lt;paged-margin-box id="right-bottom" part="margin-box right right-bottom">
+			&lt;slot name="right-bottom">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"bottom-left-corner": html`
+		&lt;paged-margin-box id="bottom-left-corner" part="margin-box bottom left corner bottom-left-corner">
+			&lt;slot name="bottom-left-corner">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"bottom-left": html`
+		&lt;paged-margin-box id="bottom-left" part="margin-box bottom bottom-left">
+			&lt;slot name="bottom-left">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"bottom-center": html`
+		&lt;paged-margin-box id="bottom-center" part="margin-box bottom bottom-center">
+			&lt;slot name="bottom-center">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"bottom-right": html`
+		&lt;paged-margin-box id="bottom-right" part="margin-box bottom bottom-right">
+			&lt;slot name="bottom-right">&lt;/slot>
+		&lt;/paged-margin-box>`,
+	"bottom-right-corner": html`
+		&lt;paged-margin-box id="bottom-right-corner" part="margin-box bottom right corner bottom-right-corner">
+			&lt;slot name="bottom-right-corner">&lt;/slot>
+		&lt;/paged-margin-box>`,
+};
+
+/**
+ * The template of a margin box, when the list holds it.
+ *
+ * @param {Set&lt;string>} boxes - The listed box names.
+ * @param {string} name - A box name.
+ * @returns {TemplateResult}
+ */
+function box(boxes, name) {
+	return boxes.has(name) ? BOXES[name] : nothing;
+}
+
+/**
+ * Whether the list holds any of the named boxes.
+ *
+ * @param {Set&lt;string>} boxes - The listed box names.
+ * @param {...string} names - Box names.
+ * @returns {boolean}
+ */
+function any(boxes, ...names) {
+	return names.some((name) => boxes.has(name));
+}
+
+/**
+ * `&lt;paged-margins>` - A css-controlable component the renders the page-margin boxes.
+ * Content can be inserted through the relevant parts and a ::before, or after. Or, by
+ * inserting nodes into the relevant slots. Consider using the `&lt;paged-margin-content>`
+ * to insert text content.
+ *
+ * @element paged-margins
+ *
+ * @property {null|PagedMarginBoxes} - References to the PagedMarginBoxes within the component.
+ * @property {string|null} marginBoxNames - The `margin-boxes` attribute: when present, only
+ *   the listed boxes render, and a group only when it holds one.
+ *
+ * @slot margin-box - all the page-margin boxes
+ * @slot top - all page-margin boxes on the top side of the page, including top left corner and top right corner
+ * @slot right - all page-margin boxes on the right side of the page, including top right and bottom right corner.
+ * @slot bottom - all page-margin boxes on the bottom side of the page, including bottom left corner and bottom right corner.
+ * @slot left - all page-margin boxes on the left side of the page, including top left corner and bottom left corner
+ * @slot margin-box-group - all the page-margin box groups
+ * @slot margin-box-group-top - top page-margin box group: top-left, top-center &amp; top-right
+ * @slot margin-box-group-right - right page-margin box group: right-top, right-middle &amp; right-bottom
+ * @slot margin-box-group-bottom - bottom page-margin box group: bottom-left, bottom-center &amp; bottom-right
+ * @slot margin-box-group-left - left page-margin box group: left-top, left-middle &amp; left-bottom
+ * @slot top-left-corner - the top left corner page-margin box
+ * @slot top-left - top left page-margin box
+ * @slot top-center - top center page-margin box
+ * @slot top-right - top right page-margin box
+ * @slot top-right-corner - top right corner page-margin box
+ * @slot left-top - the left top page-margin box
+ * @slot left-middle - the left middle page-margin box
+ * @slot left-bottom - the left bottom page-margin box
+ * @slot right-top - the right top page-margin box
+ * @slot right-middle - the right middle page-margin box
+ * @slot right-bottom - the right bottom page-margin box
+ * @slot bottom-left-corner - bottom top left corner page-margin box
+ * @slot bottom-left - bottom left page-margin box
+ * @slot bottom-center - bottom center page-margin box
+ * @slot bottom-right - bottom right page-margin box
+ * @slot bottom-right-corner - bottom right corner page-margin box
+ *
+ * @csspart margin-box - all the page-margin boxes
+ * @csspart top - all page-margin boxes on the top side of the page, including top left corner and top right corner
+ * @csspart right - all page-margin boxes on the right side of the page, including top right and bottom right corner.
+ * @csspart bottom - all page-margin boxes on the bottom side of the page, including bottom left corner and bottom right corner.
+ * @csspart left - all page-margin boxes on the left side of the page, including top left corner and bottom left corner
+ * @csspart margin-box-group - all the page-margin box groups
+ * @csspart margin-box-group-top - top page-margin box group: top-left, top-center &amp; top-right
+ * @csspart margin-box-group-right - right page-margin box group: right-top, right-middle &amp; right-bottom
+ * @csspart margin-box-group-bottom - bottom page-margin box group: bottom-left, bottom-center &amp; bottom-right
+ * @csspart margin-box-group-left - left page-margin box group: left-top, left-middle &amp; left-bottom
+ * @csspart top-left-corner - the top left corner page-margin box
+ * @csspart top-left - top left page-margin box
+ * @csspart top-center - top center page-margin box
+ * @csspart top-right - top right page-margin box
+ * @csspart top-right-corner - top right corner page-margin box
+ * @csspart left-top - the left top page-margin box
+ * @csspart left-middle - the left middle page-margin box
+ * @csspart left-bottom - the left bottom page-margin box
+ * @csspart right-top - the right top page-margin box
+ * @csspart right-middle - the right middle page-margin box
+ * @csspart right-bottom - the right bottom page-margin box
+ * @csspart bottom-left-corner - bottom top left corner page-margin box
+ * @csspart bottom-left - bottom left page-margin box
+ * @csspart bottom-center - bottom center page-margin box
+ * @csspart bottom-right - bottom right page-margin box
+ * @csspart bottom-right-corner - bottom right corner page-margin box
+ *
+ * @cssprop {length} --paged-margin-top 15mm Size of the top margin
+ * @cssprop {length} --paged-margin-right 15mm Size of the right margin
+ * @cssprop {length} --paged-margin-bottom 15mm Size of the bottom margin
+ * @cssprop {length} --paged-margin-left 15mm Size of the left margin
+ * @cssprop {percentage} --paged-margin-vertical-position 50% Vertical position of a margin box's
+ *   `::before` and slotted content, set on the box part: 0% top, 100% bottom. `left-top` and
+ *   `right-top` default to 0%, `left-bottom` and `right-bottom` to 100%.
+ */
+export class PagedMargins extends LitElement {
+	static properties = {
+		marginBoxNames: { type: String, reflect: true, attribute: "margin-boxes" },
+	};
+
+	constructor () {
+		super();
+		this.marginBoxNames = null;
+	}
+
+	static styles = css`
+    :host {
+      --paged-margin-top: 15mm;
+      --paged-margin-right: 15mm;
+      --paged-margin-bottom: 15mm;
+      --paged-margin-left: 15mm;
+
+      display: grid;
+
+      grid-template-columns:
+        [margin-left-start] var(--paged-margin-left)
+        [margin-left-end page-area-start] 1fr
+        [margin-right-start page-area-end] var(--paged-margin-right)
+        [margin-right-end];
+
+      grid-template-rows:
+        [margin-top-start] var(--paged-margin-top)
+        [margin-top-end page-area-start] 1fr
+        [margin-bottom-start page-area-end] var(--paged-margin-bottom)
+        [margin-bottom-end];
+    }
+  `;
+
+	/**
+	 * The page-margin box and group rules `&lt;paged-page>` shares: each box's
+	 * placement on the margin grid lines and its alignment defaults. The grid
+	 * itself is the host's.
+	 */
+	static boxStyles = css`
+    #top-left-corner {
+      grid-row: margin-top-start;
+      grid-column: margin-left-start;
+    }
+
+    #top {
+      grid-row: margin-top-start;
+      grid-column: page-area-start;
+    }
+
+    #top-right-corner {
+      grid-row: margin-top-start;
+      grid-column: margin-right-start;
+    }
+
+    #right {
+      grid-row: page-area-start;
+      grid-column: margin-right-start;
+    }
+
+    #bottom-left-corner {
+      grid-row: margin-bottom-start;
+      grid-column: margin-left-start;
+    }
+
+    #bottom {
+      grid-row: margin-bottom-start;
+      grid-column: page-area-start;
+    }
+
+    #bottom-right-corner {
+      grid-row: margin-bottom-start;
+      grid-column: margin-right-start;
+    }
+
+    #left {
+      grid-row: page-area-start;
+      grid-column: margin-left-start;
+    }
+
+    paged-margin-box {
+      --paged-margin-vertical-position: 50%;
+
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      text-align: center;
+    }
+
+    /* A slot is display: contents until given a box; with one, all of a
+       margin box's assigned nodes are positioned as a unit. */
+    paged-margin-box::before,
+    paged-margin-box > slot {
+      display: block;
+      position: relative;
+      top: var(--paged-margin-vertical-position);
+      height: fit-content;
+      translate: 0 calc(0% - var(--paged-margin-vertical-position));
+    }
+
+    /* css-page-3 §5.3.2.4: the centre box is centred, so the boxes beside it
+       get equal tracks. */
+    #top,
+    #bottom {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+    }
+
+    #left,
+    #right {
+      display: grid;
+      grid-template-rows: 1fr auto 1fr;
+    }
+
+    /* css-page-3 §5.3.2.2: with no centre box, the side boxes share the edge
+       by their content. */
+    #top:not(:has(> #top-center)),
+    #bottom:not(:has(> #bottom-center)) {
+      grid-template-columns: auto 0 auto;
+    }
+
+    #left:not(:has(> #left-middle)),
+    #right:not(:has(> #right-middle)) {
+      grid-template-rows: auto 0 auto;
+    }
+
+    #top > :only-child,
+    #bottom > :only-child {
+      grid-column: 1 / -1;
+    }
+
+    #left > :only-child,
+    #right > :only-child {
+      grid-row: 1 / -1;
+    }
+
+    #top-left,
+    #bottom-left {
+      grid-column: 1;
+    }
+
+    #top-center,
+    #bottom-center {
+      grid-column: 2;
+    }
+
+    #top-right,
+    #bottom-right {
+      grid-column: 3;
+    }
+
+    #left-top,
+    #right-top {
+      grid-row: 1;
+    }
+
+    #left-middle,
+    #right-middle {
+      grid-row: 2;
+    }
+
+    #left-bottom,
+    #right-bottom {
+      grid-row: 3;
+    }
+
+    #top-left,
+    #bottom-left {
+      text-align: left;
+    }
+
+    #top-right,
+    #bottom-right {
+      text-align: right;
+    }
+
+    #left-top,
+    #right-top {
+      --paged-margin-vertical-position: 0%;
+    }
+
+    #left-bottom,
+    #right-bottom {
+      --paged-margin-vertical-position: 100%;
+    }
+  `;
+
+	static {
+		this.styles = css`${this.styles}${this.boxStyles}`;
+	}
+
+	/**
+   * References to the PagedMarginBoxes within the component.
+   *
+   * @returns {null|PagedMarginsMarginBoxes}
+   */
+	get marginBoxes () {
+		return PagedMargins.findMarginBoxes(this.renderRoot);
+	}
+
+	/**
+	 * References to the PagedMarginBoxes rendered in a root, as `marginBoxes`
+	 * returns them; null for a box that is not rendered.
+	 *
+	 * @param {ParentNode|null} root - A root holding `renderBoxes()`.
+	 * @returns {null|PagedMarginsMarginBoxes}
+	 */
+	static findMarginBoxes (root) {
+		if (root) {
+			return {
+				topLeftCorner: root.querySelector("#top-left-corner") ?? null,
+				topLeft: root.querySelector("#top-left") ?? null,
+				topCenter: root.querySelector("#top-center") ?? null,
+				topRight: root.querySelector("#top-right") ?? null,
+				topRightCorner: root.querySelector("#top-right-corner") ?? null,
+				leftTop: root.querySelector("#left-top") ?? null,
+				leftMiddle: root.querySelector("#left-middle") ?? null,
+				leftBottom: root.querySelector("#left-bottom") ?? null,
+				rightTop: root.querySelector("#right-top") ?? null,
+				rightMiddle: root.querySelector("#right-middle") ?? null,
+				rightBottom: root.querySelector("#right-bottom") ?? null,
+				bottomLeftCorner: root.querySelector("#bottom-left-corner") ?? null,
+				bottomLeft: root.querySelector("#bottom-left") ?? null,
+				bottomCenter: root.querySelector("#bottom-center") ?? null,
+				bottomRight: root.querySelector("#bottom-right") ?? null,
+				bottomRightCorner: root.querySelector("#bottom-right-corner") ?? null
+			};
+		}
+
+		return null;
+	}
+
+	render () {
+		return PagedMargins.renderBoxes(this.marginBoxNames);
+	}
+
+	/**
+	 * The page-margin boxes and their groups, as `&lt;paged-margins>` and
+	 * `&lt;paged-page>` render them.
+	 *
+	 * @param {string|null} marginBoxNames - The `margin-boxes` attribute: when
+	 *   present, only the listed boxes and the groups that hold them.
+	 * @returns {Object} -> import("lit").TemplateResult
+	 */
+	static renderBoxes (marginBoxNames) {
+		const boxes = new Set(listedMarginBoxes(marginBoxNames));
+		return html`
+			${box(boxes, "top-left-corner")}
+			${any(boxes, "top-left", "top-center", "top-right") ? html`
+				&lt;div id="top" part="margin-box-group margin-box-group-top">
+					${box(boxes, "top-left")} ${box(boxes, "top-center")} ${box(boxes, "top-right")}
+				&lt;/div>` : nothing}
+			${box(boxes, "top-right-corner")}
+			${any(boxes, "left-top", "left-middle", "left-bottom") ? html`
+				&lt;div id="left" part="margin-box-group margin-box-group-left">
+					${box(boxes, "left-top")} ${box(boxes, "left-middle")} ${box(boxes, "left-bottom")}
+				&lt;/div>` : nothing}
+			${any(boxes, "right-top", "right-middle", "right-bottom") ? html`
+				&lt;div id="right" part="margin-box-group margin-box-group-right">
+					${box(boxes, "right-top")} ${box(boxes, "right-middle")} ${box(boxes, "right-bottom")}
+				&lt;/div>` : nothing}
+			${box(boxes, "bottom-left-corner")}
+			${any(boxes, "bottom-left", "bottom-center", "bottom-right") ? html`
+				&lt;div id="bottom" part="margin-box-group margin-box-group-bottom">
+					${box(boxes, "bottom-left")} ${box(boxes, "bottom-center")} ${box(boxes, "bottom-right")}
+				&lt;/div>` : nothing}
+			${box(boxes, "bottom-right-corner")}
+		`;
+	}
+}
+
+customElements.define("paged-margin-content", PagedMarginContent);
+customElements.define("paged-margin-box", PagedMarginBox);
+customElements.define("paged-margins", PagedMargins);
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="ComposedValues.html">ComposedValues</a></li><li><a href="Footnote.html">Footnote</a></li><li><a href="FootnoteCounterEvaluator.html">FootnoteCounterEvaluator</a></li><li><a href="Handler.html">Handler</a></li><li><a href="NamedStrings.html">NamedStrings</a></li><li><a href="PageCascade.html">PageCascade</a></li><li><a href="PageCounter.html">PageCounter</a></li><li><a href="PagedDocument.html">PagedDocument</a></li><li><a href="PagedMarginBox.html">PagedMarginBox</a></li><li><a href="PagedMarginContent.html">PagedMarginContent</a></li><li><a href="PagedMargins.html">PagedMargins</a></li><li><a href="PagedPage.html">PagedPage</a></li><li><a href="PagedPreview.html">PagedPreview</a></li><li><a href="PaginationContext.html">PaginationContext</a></li><li><a href="Paginator.html">Paginator</a></li><li><a href="PrintStyleSheet.html">PrintStyleSheet</a></li><li><a href="RunningElements.html">RunningElements</a></li><li><a href="Stamps.html">Stamps</a></li><li><a href="TargetCounters.html">TargetCounters</a></li><li><a href="TargetText.html">TargetText</a></li></ul><h3>Global</h3><ul><li><a href="global.html#DEFERRED">DEFERRED</a></li><li><a href="global.html#FLOAT">FLOAT</a></li><li><a href="global.html#GENERATED">GENERATED</a></li><li><a href="global.html#KEYWORDS">KEYWORDS</a></li><li><a href="global.html#MARGIN_BOXES">MARGIN_BOXES</a></li><li><a href="global.html#PASSES">PASSES</a></li><li><a href="global.html#REPLACED">REPLACED</a></li><li><a href="global.html#TRAILING_PSEUDO">TRAILING_PSEUDO</a></li><li><a href="global.html#addTokens">addTokens</a></li><li><a href="global.html#any">any</a></li><li><a href="global.html#apply">apply</a></li><li><a href="global.html#applyOperations">applyOperations</a></li><li><a href="global.html#atMediaRules">atMediaRules</a></li><li><a href="global.html#atPageRules">atPageRules</a></li><li><a href="global.html#attrValue">attrValue</a></li><li><a href="global.html#box">box</a></li><li><a href="global.html#breakBeforeBox">breakBeforeBox</a></li><li><a href="global.html#buildAtPageRules">buildAtPageRules</a></li><li><a href="global.html#buildDeclarations">buildDeclarations</a></li><li><a href="global.html#buildPagedSelector">buildPagedSelector</a></li><li><a href="global.html#buildPagedVariableDeclarations">buildPagedVariableDeclarations</a></li><li><a href="global.html#buildPagedVariableRules">buildPagedVariableRules</a></li><li><a href="global.html#cascadePageRule">cascadePageRule</a></li><li><a href="global.html#cascadeVarSides">cascadeVarSides</a></li><li><a href="global.html#classifyPrintMedia">classifyPrintMedia</a></li><li><a href="global.html#collectAllPageData">collectAllPageData</a></li><li><a href="global.html#collectOriginalStyleNodes">collectOriginalStyleNodes</a></li><li><a href="global.html#collectReferences">collectReferences</a></li><li><a href="global.html#collectRules">collectRules</a></li><li><a href="global.html#composedScope">composedScope</a></li><li><a href="global.html#config">config</a></li><li><a href="global.html#coreRules">coreRules</a></li><li><a href="global.html#counterOperations">counterOperations</a></li><li><a href="global.html#createPageProbe">createPageProbe</a></li><li><a href="global.html#createSourceState">createSourceState</a></li><li><a href="global.html#createWarner">createWarner</a></li><li><a href="global.html#createdCounters">createdCounters</a></li><li><a href="global.html#cssString">cssString</a></li><li><a href="global.html#decorateForFootnoteArea">decorateForFootnoteArea</a></li><li><a href="global.html#defaultPageSize">defaultPageSize</a></li><li><a href="global.html#dependsOnPosition">dependsOnPosition</a></li><li><a href="global.html#distinguishNested">distinguishNested</a></li><li><a href="global.html#elementSelector">elementSelector</a></li><li><a href="global.html#exitValue">exitValue</a></li><li><a href="global.html#expandBleed">expandBleed</a></li><li><a href="global.html#expandBoxSides">expandBoxSides</a></li><li><a href="global.html#extractPageData">extractPageData</a></li><li><a href="global.html#extractPagePrelude">extractPagePrelude</a></li><li><a href="global.html#extractPagePreludes">extractPagePreludes</a></li><li><a href="global.html#fetchStylesheet">fetchStylesheet</a></li><li><a href="global.html#findById">findById</a></li><li><a href="global.html#flowBoundaries">flowBoundaries</a></li><li><a href="global.html#followedSelector">followedSelector</a></li><li><a href="global.html#footnoteEntries">footnoteEntries</a></li><li><a href="global.html#footnotePseudo">footnotePseudo</a></li><li><a href="global.html#footnoteRules">footnoteRules</a></li><li><a href="global.html#generatedSelector">generatedSelector</a></li><li><a href="global.html#getMargin">getMargin</a></li><li><a href="global.html#hasAncestorIn">hasAncestorIn</a></li><li><a href="global.html#hasFootnoteIncrement">hasFootnoteIncrement</a></li><li><a href="global.html#isDisplayNone">isDisplayNone</a></li><li><a href="global.html#isHidden">isHidden</a></li><li><a href="global.html#isIdentifier">isIdentifier</a></li><li><a href="global.html#isPageSize">isPageSize</a></li><li><a href="global.html#listedMarginBoxes">listedMarginBoxes</a></li><li><a href="global.html#loadStylesheets">loadStylesheets</a></li><li><a href="global.html#lookupTarget">lookupTarget</a></li><li><a href="global.html#markKeywords">markKeywords</a></li><li><a href="global.html#matchNestedRules">matchNestedRules</a></li><li><a href="global.html#matchOccurrences">matchOccurrences</a></li><li><a href="global.html#opensFragment">opensFragment</a></li><li><a href="global.html#operates">operates</a></li><li><a href="global.html#operatesOnFootnote">operatesOnFootnote</a></li><li><a href="global.html#pageOperations">pageOperations</a></li><li><a href="global.html#pageSizeMediaRules">pageSizeMediaRules</a></li><li><a href="global.html#pagedHandlers">pagedHandlers</a></li><li><a href="global.html#parseNth">parseNth</a></li><li><a href="global.html#parseOccurrenceCall">parseOccurrenceCall</a></li><li><a href="global.html#parseTargetText">parseTargetText</a></li><li><a href="global.html#partStyledMarginBoxes">partStyledMarginBoxes</a></li><li><a href="global.html#printMediaFor">printMediaFor</a></li><li><a href="global.html#projectMarginDeclarations">projectMarginDeclarations</a></li><li><a href="global.html#pseudoText">pseudoText</a></li><li><a href="global.html#quoteCssString">quoteCssString</a></li><li><a href="global.html#reaches">reaches</a></li><li><a href="global.html#readFootnoteDisplay">readFootnoteDisplay</a></li><li><a href="global.html#readFootnotePolicy">readFootnotePolicy</a></li><li><a href="global.html#readMediaQuery">readMediaQuery</a></li><li><a href="global.html#ready">ready</a></li><li><a href="global.html#registerHandlers">registerHandlers</a></li><li><a href="global.html#registerStringSet">registerStringSet</a></li><li><a href="global.html#registered">registered</a></li><li><a href="global.html#removeOriginalStyles">removeOriginalStyles</a></li><li><a href="global.html#removeStyleAttribute">removeStyleAttribute</a></li><li><a href="global.html#resolveBleed">resolveBleed</a></li><li><a href="global.html#resolveEntries">resolveEntries</a></li><li><a href="global.html#resolveNesting">resolveNesting</a></li><li><a href="global.html#resolvePageContextData">resolvePageContextData</a></li><li><a href="global.html#resolvePageSize">resolvePageSize</a></li><li><a href="global.html#resolveRenderTo">resolveRenderTo</a></li><li><a href="global.html#resolveTarget">resolveTarget</a></li><li><a href="global.html#resumesSeveralFlows">resumesSeveralFlows</a></li><li><a href="global.html#safeMatches">safeMatches</a></li><li><a href="global.html#selectPerKeyword">selectPerKeyword</a></li><li><a href="global.html#serializeScalarCounters">serializeScalarCounters</a></li><li><a href="global.html#sourceDeclarations">sourceDeclarations</a></li><li><a href="global.html#sourceText">sourceText</a></li><li><a href="global.html#splitTopLevel">splitTopLevel</a></li><li><a href="global.html#stampGenerated">stampGenerated</a></li><li><a href="global.html#testsPageSize">testsPageSize</a></li><li><a href="global.html#toPhysicalSides">toPhysicalSides</a></li><li><a href="global.html#tokenize">tokenize</a></li><li><a href="global.html#unescapeIdentifier">unescapeIdentifier</a></li><li><a href="global.html#unquote">unquote</a></li><li><a href="global.html#usedFootnoteDisplay">usedFootnoteDisplay</a></li><li><a href="global.html#valueProperty">valueProperty</a></li><li><a href="global.html#walk">walk</a></li><li><a href="global.html#withCountersInScope">withCountersInScope</a></li><li><a href="global.html#withoutFootnote">withoutFootnote</a></li><li><a href="global.html#wrapInMedia">wrapInMedia</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Tue Dec 29 2026 14:58:17 GMT+0100 (Central European Standard Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

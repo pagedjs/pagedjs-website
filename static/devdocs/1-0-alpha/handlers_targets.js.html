@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: handlers/targets.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: handlers/targets.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import { splitTopLevel, unquote } from "../utils/css.js";
+import { removeStyleAttribute } from "../utils/dom.js";
+import { composedScope } from "./footnoteSelectors.js";
+
+/**
+ * Supported pseudo names removed when locating a referencing source element.
+ * Generated values are stamped on that element and inherited by its pseudo.
+ */
+const TRAILING_PSEUDO =
+	/::?(before|after|first-letter|first-line|marker|placeholder|selection|backdrop)\b/gi;
+
+/**
+ * Strip the supported pseudo names to obtain a source-element selector.
+ * This is a textual rewrite; it does not parse arbitrary selector syntax.
+ *
+ * @param {string} selectorText - Selector from a generated-content rule.
+ * @returns {string} Selector used to collect referencing elements.
+ */
+export function elementSelector(selectorText) {
+	return selectorText
+		.split(",")
+		.map((part) => part.replace(TRAILING_PSEUDO, "").trim())
+		.filter(Boolean)
+		.join(",");
+}
+
+/**
+ * The URL a `&lt;target>` argument names, for one referencing element.
+ * Accepts `attr(name [type])`, `url()`, and a bare string (css-content-3 §2.6).
+ * Attribute type tokens are ignored.
+ *
+ * @param {string} spec - Target argument from the preserved function tokens.
+ * @param {Element} element - Referencing source element.
+ * @returns {string|null} Target text, or null for a missing attribute.
+ */
+export function resolveTarget(spec, element) {
+	const attribute = /^attr\((.*)\)$/is.exec(spec);
+	if (attribute) {
+		const [name] = splitTopLevel(attribute[1], /\s/);
+		return element.getAttribute(unquote(name ?? ""));
+	}
+
+	const url = /^url\((.*)\)$/is.exec(spec);
+	return unquote((url ? url[1] : spec).trim());
+}
+
+/**
+ * Look an id up in a source tree, which may be a `DocumentFragment` or an
+ * element.
+ *
+ * @param {DocumentFragment|Element} root
+ * @param {string} id
+ * @returns {Element|null}
+ */
+export function findById(root, id) {
+	if (typeof root.getElementById === "function") return root.getElementById(id);
+	// Quoted attribute value: escape backslashes and quotes; punctuation stays literal.
+	return root.querySelector(`[id="${id.replace(/[\\"]/g, (char) => `\\${char}`)}"]`);
+}
+
+/**
+ * Resolve a local #id against the source tree. Missing or non-local targets
+ * warn and return null; the calling handler chooses the rendered fallback.
+ *
+ * @param {DocumentFragment|Element} root
+ * @param {string|null} url
+ * @param {(message: string) => void} warn
+ * @param {string} feature - Prefix for warnings, e.g. "target-counter".
+ * @returns {Element|null}
+ */
+export function lookupTarget(root, url, warn, feature) {
+	if (typeof url !== "string" || url === "") {
+		warn(`${feature}: no target to resolve`);
+		return null;
+	}
+	const hash = url.indexOf("#");
+	if (hash > 0) {
+		warn(`${feature}: ${url} is outside this document`);
+		return null;
+	}
+	const id = hash === 0 ? url.slice(1) : "";
+	if (!id) {
+		warn(`${feature}: ${url} names no element`);
+		return null;
+	}
+
+	// Prefer a literal ID match; tolerate malformed percent encoding such as #50%.
+	const decoded = decodeFragment(id);
+	const target = findById(root, id) ?? (decoded === id ? null : findById(root, decoded));
+	if (!target) warn(`${feature}: no element with id ${id}`);
+	return target;
+}
+
+function decodeFragment(text) {
+	try {
+		return decodeURIComponent(text);
+	} catch {
+		return text;
+	}
+}
+
+/**
+ * The `--paged-generated-&lt;id>-source` declarations a rule carries, as the id
+ * and the tokens the transformer put aside for the handler that allocated it.
+ *
+ * @param {CSSStyleRule} rule
+ * @param {RegExp} pattern - Captures the ID; must not use the g or y flags.
+ * @returns {Generator&lt;{ id: string, declared: string }>}
+ */
+export function* sourceDeclarations(rule, pattern) {
+	for (let index = 0; index &lt; rule.style.length; index += 1) {
+		const property = rule.style[index];
+		const source = pattern.exec(property);
+		if (!source) continue;
+		yield { id: source[1], declared: rule.style.getPropertyValue(property).trim() };
+	}
+}
+
+/**
+ * Find the elements each occurrence applies to, as its `elements`. A selector
+ * the browser rejects contributes nothing.
+ *
+ * @param {DocumentFragment|Element} content
+ * @param {Array&lt;{ selector: string, elements?: Element[] }>} occurrences
+ * @returns {void}
+ */
+export function matchOccurrences(content, occurrences) {
+	const scope = composedScope(content);
+	try {
+		for (const occurrence of occurrences) occurrence.elements = scope.queryAll(occurrence.selector);
+	} finally {
+		scope.release();
+	}
+}
+
+/**
+ * The elements matchOccurrences() found for one occurrence, each paired with
+ * the target it points at.
+ *
+ * @param {DocumentFragment|Element} content
+ * @param {{ elements: Element[], target: string }} occurrence
+ * @param {(message: string) => void} warn - Warning reporter.
+ * @param {string} feature - Feature name used in warnings.
+ * @returns {Array&lt;{ element: Element, target: Element|null }>}
+ */
+export function collectReferences(content, occurrence, warn, feature) {
+	return occurrence.elements.map((element) => ({
+		element,
+		target: lookupTarget(content, resolveTarget(occurrence.target, element), warn, feature),
+	}));
+}
+
+/**
+ * Inline declarations a handler writes on source elements, with the authored
+ * values they replaced, so `restoreContent()` can put the source back.
+ *
+ * @returns {Stamps} Reversible stamp record
+ */
+export class Stamps {
+	/** @type {Map&lt;HTMLElement, Map&lt;string, { value: string, priority: string, written: string }>>} */
+	#originals = new Map();
+	/** @type {Set&lt;HTMLElement>} Elements that had no style attribute before a write. */
+	#unstyled = new Set();
+
+	/**
+	 * Write a resolved value onto a referencing element.
+	 *
+	 * @param {HTMLElement} element - Referencing source element.
+	 * @param {string} property - CSS property name.
+	 * @param {string} value - Serialized CSS value.
+	 * @returns {boolean} true when the value changed, so the element has to be
+	 *   laid out again.
+	 */
+	write(element, property, value) {
+		if (element.style.getPropertyValue(property) === value) return false;
+		let own = this.#originals.get(element);
+		if (!own) {
+			own = new Map();
+			this.#originals.set(element, own);
+			if (!element.hasAttribute("style")) this.#unstyled.add(element);
+		}
+		if (!own.has(property)) {
+			own.set(property, {
+				value: element.style.getPropertyValue(property),
+				priority: element.style.getPropertyPriority(property),
+				written: value,
+			});
+		}
+		own.get(property).written = value;
+		element.style.setProperty(property, value);
+		return true;
+	}
+
+	/**
+	 * Put back the authored declarations. A declaration someone else changed
+	 * since the last write is left alone.
+	 *
+	 * @returns {void}
+	 */
+	restore() {
+		for (const [element, own] of this.#originals) {
+			for (const [property, { value, priority, written }] of own) {
+				if (element.style.getPropertyValue(property) !== written) continue;
+				if (value) element.style.setProperty(property, value, priority);
+				else element.style.removeProperty(property);
+			}
+			if (this.#unstyled.has(element) &amp;&amp; element.style.length === 0) removeStyleAttribute(element);
+		}
+		this.#originals.clear();
+		this.#unstyled.clear();
+	}
+}
+
+const VALUE_PREFIX = "--paged-target-";
+const VALUE_REFERENCE = /var\(\s*--paged-target-([\w-]+)\s*,/g;
+
+/**
+ * The custom property a referencing element's clones read their resolved
+ * value from. Left unregistered: a non-inherited registration would hide a
+ * fragment container's value from its descendants.
+ *
+ * @param {string} key - Reference identity.
+ * @returns {string}
+ */
+function valueProperty(key) {
+	return `${VALUE_PREFIX}${key}`;
+}
+
+/**
+ * Resolved values that a fragment container composed before layout settled
+ * may show out of date. A stamp carries its value as the fallback of a
+ * per-reference custom property, so a clone shows the value current when it
+ * was made, and `settle()` sets the property on the containers whose clones
+ * were made with another one.
+ *
+ * @returns {ComposedValues} Value record for one handler
+ */
+export class ComposedValues {
+	/** @type {Map&lt;string, string>} Reference identity to serialized value. */
+	#values = new Map();
+	/**
+	 * Each container composed with a stamped reference, and the values its
+	 * clones were made with. Held weakly: a replaced container is not kept
+	 * alive to be corrected.
+	 *
+	 * @type {Array&lt;{ container: WeakRef&lt;Element>, shown: Map&lt;string, string> }>}
+	 */
+	#composed = [];
+	/** Entries kept by the last sweep of collected containers. */
+	#swept = 0;
+
+	/**
+	 * Record a reference's current value and return the expression to stamp
+	 * in its place.
+	 *
+	 * @param {string} key - Reference identity, unique within a build.
+	 * @param {string} value - Serialized CSS value.
+	 * @returns {string} `var()` falling back to `value`.
+	 */
+	stamp(key, value) {
+		this.#values.set(key, value);
+		return `var(${valueProperty(key)}, ${value})`;
+	}
+
+	/**
+	 * Remember which stamped references a composed container holds, and the
+	 * value each was cloned with.
+	 *
+	 * @param {Element} container - A composed fragment container.
+	 * @returns {void}
+	 */
+	compose(container) {
+		if (this.#values.size === 0) return;
+		const shown = new Map();
+		for (const node of container.querySelectorAll(`[style*="${VALUE_PREFIX}"]`)) {
+			for (const [, key] of node.getAttribute("style").matchAll(VALUE_REFERENCE)) {
+				if (this.#values.has(key)) shown.set(key, this.#values.get(key));
+			}
+		}
+		if (shown.size === 0) return;
+		this.#composed.push({ container: new WeakRef(container), shown });
+		// Amortized: a render that composes again without settling grows the list.
+		if (this.#composed.length > 2 * this.#swept + 64) this.#sweep();
+	}
+
+	/**
+	 * Give each recorded container the values that changed since its clones
+	 * were made.
+	 *
+	 * @returns {void}
+	 */
+	settle() {
+		this.#sweep();
+		for (const { container: reference, shown } of this.#composed) {
+			// Swept in this task: every remaining target is still alive.
+			const container = reference.deref();
+			for (const [key, value] of shown) {
+				const settled = this.#values.get(key);
+				if (settled === undefined || settled === value) continue;
+				container.style.setProperty(valueProperty(key), settled);
+				shown.set(key, settled);
+			}
+		}
+	}
+
+	/**
+	 * Forget every value and container, for a new source.
+	 *
+	 * @returns {void}
+	 */
+	clear() {
+		this.#values.clear();
+		this.#composed = [];
+		this.#swept = 0;
+	}
+
+	#sweep() {
+		this.#composed = this.#composed.filter(({ container }) => container.deref() !== undefined);
+		this.#swept = this.#composed.length;
+	}
+}
+
+/**
+ * Create a reporter that prints each distinct message once per reporter instance.
+ *
+ * @returns {(message: string) => void}
+ */
+export function createWarner() {
+	const seen = new Set();
+	return (message) => {
+		if (seen.has(message)) return;
+		seen.add(message);
+		console.warn(message);
+	};
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="ComposedValues.html">ComposedValues</a></li><li><a href="Footnote.html">Footnote</a></li><li><a href="FootnoteCounterEvaluator.html">FootnoteCounterEvaluator</a></li><li><a href="Handler.html">Handler</a></li><li><a href="NamedStrings.html">NamedStrings</a></li><li><a href="PageCascade.html">PageCascade</a></li><li><a href="PageCounter.html">PageCounter</a></li><li><a href="PagedDocument.html">PagedDocument</a></li><li><a href="PagedMarginBox.html">PagedMarginBox</a></li><li><a href="PagedMarginContent.html">PagedMarginContent</a></li><li><a href="PagedMargins.html">PagedMargins</a></li><li><a href="PagedPage.html">PagedPage</a></li><li><a href="PagedPreview.html">PagedPreview</a></li><li><a href="PaginationContext.html">PaginationContext</a></li><li><a href="Paginator.html">Paginator</a></li><li><a href="PrintStyleSheet.html">PrintStyleSheet</a></li><li><a href="RunningElements.html">RunningElements</a></li><li><a href="Stamps.html">Stamps</a></li><li><a href="TargetCounters.html">TargetCounters</a></li><li><a href="TargetText.html">TargetText</a></li></ul><h3>Global</h3><ul><li><a href="global.html#DEFERRED">DEFERRED</a></li><li><a href="global.html#FLOAT">FLOAT</a></li><li><a href="global.html#GENERATED">GENERATED</a></li><li><a href="global.html#KEYWORDS">KEYWORDS</a></li><li><a href="global.html#MARGIN_BOXES">MARGIN_BOXES</a></li><li><a href="global.html#PASSES">PASSES</a></li><li><a href="global.html#REPLACED">REPLACED</a></li><li><a href="global.html#TRAILING_PSEUDO">TRAILING_PSEUDO</a></li><li><a href="global.html#addTokens">addTokens</a></li><li><a href="global.html#any">any</a></li><li><a href="global.html#apply">apply</a></li><li><a href="global.html#applyOperations">applyOperations</a></li><li><a href="global.html#atMediaRules">atMediaRules</a></li><li><a href="global.html#atPageRules">atPageRules</a></li><li><a href="global.html#attrValue">attrValue</a></li><li><a href="global.html#box">box</a></li><li><a href="global.html#breakBeforeBox">breakBeforeBox</a></li><li><a href="global.html#buildAtPageRules">buildAtPageRules</a></li><li><a href="global.html#buildDeclarations">buildDeclarations</a></li><li><a href="global.html#buildPagedSelector">buildPagedSelector</a></li><li><a href="global.html#buildPagedVariableDeclarations">buildPagedVariableDeclarations</a></li><li><a href="global.html#buildPagedVariableRules">buildPagedVariableRules</a></li><li><a href="global.html#cascadePageRule">cascadePageRule</a></li><li><a href="global.html#cascadeVarSides">cascadeVarSides</a></li><li><a href="global.html#classifyPrintMedia">classifyPrintMedia</a></li><li><a href="global.html#collectAllPageData">collectAllPageData</a></li><li><a href="global.html#collectOriginalStyleNodes">collectOriginalStyleNodes</a></li><li><a href="global.html#collectReferences">collectReferences</a></li><li><a href="global.html#collectRules">collectRules</a></li><li><a href="global.html#composedScope">composedScope</a></li><li><a href="global.html#config">config</a></li><li><a href="global.html#coreRules">coreRules</a></li><li><a href="global.html#counterOperations">counterOperations</a></li><li><a href="global.html#createPageProbe">createPageProbe</a></li><li><a href="global.html#createSourceState">createSourceState</a></li><li><a href="global.html#createWarner">createWarner</a></li><li><a href="global.html#createdCounters">createdCounters</a></li><li><a href="global.html#cssString">cssString</a></li><li><a href="global.html#decorateForFootnoteArea">decorateForFootnoteArea</a></li><li><a href="global.html#defaultPageSize">defaultPageSize</a></li><li><a href="global.html#dependsOnPosition">dependsOnPosition</a></li><li><a href="global.html#distinguishNested">distinguishNested</a></li><li><a href="global.html#elementSelector">elementSelector</a></li><li><a href="global.html#exitValue">exitValue</a></li><li><a href="global.html#expandBleed">expandBleed</a></li><li><a href="global.html#expandBoxSides">expandBoxSides</a></li><li><a href="global.html#extractPageData">extractPageData</a></li><li><a href="global.html#extractPagePrelude">extractPagePrelude</a></li><li><a href="global.html#extractPagePreludes">extractPagePreludes</a></li><li><a href="global.html#fetchStylesheet">fetchStylesheet</a></li><li><a href="global.html#findById">findById</a></li><li><a href="global.html#flowBoundaries">flowBoundaries</a></li><li><a href="global.html#followedSelector">followedSelector</a></li><li><a href="global.html#footnoteEntries">footnoteEntries</a></li><li><a href="global.html#footnotePseudo">footnotePseudo</a></li><li><a href="global.html#footnoteRules">footnoteRules</a></li><li><a href="global.html#generatedSelector">generatedSelector</a></li><li><a href="global.html#getMargin">getMargin</a></li><li><a href="global.html#hasAncestorIn">hasAncestorIn</a></li><li><a href="global.html#hasFootnoteIncrement">hasFootnoteIncrement</a></li><li><a href="global.html#isDisplayNone">isDisplayNone</a></li><li><a href="global.html#isHidden">isHidden</a></li><li><a href="global.html#isIdentifier">isIdentifier</a></li><li><a href="global.html#isPageSize">isPageSize</a></li><li><a href="global.html#listedMarginBoxes">listedMarginBoxes</a></li><li><a href="global.html#loadStylesheets">loadStylesheets</a></li><li><a href="global.html#lookupTarget">lookupTarget</a></li><li><a href="global.html#markKeywords">markKeywords</a></li><li><a href="global.html#matchNestedRules">matchNestedRules</a></li><li><a href="global.html#matchOccurrences">matchOccurrences</a></li><li><a href="global.html#opensFragment">opensFragment</a></li><li><a href="global.html#operates">operates</a></li><li><a href="global.html#operatesOnFootnote">operatesOnFootnote</a></li><li><a href="global.html#pageOperations">pageOperations</a></li><li><a href="global.html#pageSizeMediaRules">pageSizeMediaRules</a></li><li><a href="global.html#pagedHandlers">pagedHandlers</a></li><li><a href="global.html#parseNth">parseNth</a></li><li><a href="global.html#parseOccurrenceCall">parseOccurrenceCall</a></li><li><a href="global.html#parseTargetText">parseTargetText</a></li><li><a href="global.html#partStyledMarginBoxes">partStyledMarginBoxes</a></li><li><a href="global.html#printMediaFor">printMediaFor</a></li><li><a href="global.html#projectMarginDeclarations">projectMarginDeclarations</a></li><li><a href="global.html#pseudoText">pseudoText</a></li><li><a href="global.html#quoteCssString">quoteCssString</a></li><li><a href="global.html#reaches">reaches</a></li><li><a href="global.html#readFootnoteDisplay">readFootnoteDisplay</a></li><li><a href="global.html#readFootnotePolicy">readFootnotePolicy</a></li><li><a href="global.html#readMediaQuery">readMediaQuery</a></li><li><a href="global.html#ready">ready</a></li><li><a href="global.html#registerHandlers">registerHandlers</a></li><li><a href="global.html#registerStringSet">registerStringSet</a></li><li><a href="global.html#registered">registered</a></li><li><a href="global.html#removeOriginalStyles">removeOriginalStyles</a></li><li><a href="global.html#removeStyleAttribute">removeStyleAttribute</a></li><li><a href="global.html#resolveBleed">resolveBleed</a></li><li><a href="global.html#resolveEntries">resolveEntries</a></li><li><a href="global.html#resolveNesting">resolveNesting</a></li><li><a href="global.html#resolvePageContextData">resolvePageContextData</a></li><li><a href="global.html#resolvePageSize">resolvePageSize</a></li><li><a href="global.html#resolveRenderTo">resolveRenderTo</a></li><li><a href="global.html#resolveTarget">resolveTarget</a></li><li><a href="global.html#resumesSeveralFlows">resumesSeveralFlows</a></li><li><a href="global.html#safeMatches">safeMatches</a></li><li><a href="global.html#selectPerKeyword">selectPerKeyword</a></li><li><a href="global.html#serializeScalarCounters">serializeScalarCounters</a></li><li><a href="global.html#sourceDeclarations">sourceDeclarations</a></li><li><a href="global.html#sourceText">sourceText</a></li><li><a href="global.html#splitTopLevel">splitTopLevel</a></li><li><a href="global.html#stampGenerated">stampGenerated</a></li><li><a href="global.html#testsPageSize">testsPageSize</a></li><li><a href="global.html#toPhysicalSides">toPhysicalSides</a></li><li><a href="global.html#tokenize">tokenize</a></li><li><a href="global.html#unescapeIdentifier">unescapeIdentifier</a></li><li><a href="global.html#unquote">unquote</a></li><li><a href="global.html#usedFootnoteDisplay">usedFootnoteDisplay</a></li><li><a href="global.html#valueProperty">valueProperty</a></li><li><a href="global.html#walk">walk</a></li><li><a href="global.html#withCountersInScope">withCountersInScope</a></li><li><a href="global.html#withoutFootnote">withoutFootnote</a></li><li><a href="global.html#wrapInMedia">wrapInMedia</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Tue Dec 29 2026 14:58:17 GMT+0100 (Central European Standard Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

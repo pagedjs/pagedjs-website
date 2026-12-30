@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: components/PagedDocument/PagedDocument.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: components/PagedDocument/PagedDocument.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import { LitElement, css, html } from "lit";
+
+/**
+ * `&lt;paged-document>` contains and indexes a sequence of `&lt;paged-page>` elements.
+ *
+ * @element paged-document
+ *
+ * @slot - The pages in document order.
+ * @cssprop --paged-page-count - Number of elements assigned to the document,
+ *   or the explicit `totalPages`. Registered as a non-inherited `&lt;integer>`, so
+ *   pages and margin boxes read its initial value, `0`; read the total through
+ *   `counter(pages)`.
+ */
+export class PagedDocument extends LitElement {
+	static styles = css`
+		:host {
+			display: block;
+			counter-reset: page 0 pages var(--paged-page-count, 0);
+		}
+	`;
+
+	#indexed = [];
+	#ready = false;
+	#totalPages = null;
+	#observer = new MutationObserver((records) => this.#reconcile(records));
+
+	/** Observe native DOM changes, including page slot reassignment. */
+	constructor() {
+		super();
+		this.#observer.observe(this, {
+			childList: true,
+			subtree: true,
+			attributes: true,
+			attributeFilter: ["slot"],
+		});
+	}
+
+	/**
+	 * Returns the elements assigned to the default slot.
+	 * The list is not filtered by tag name.
+	 *
+	 * @returns {Element[]} Assigned elements in document order.
+	 */
+	get pages() {
+		if (!this.#ready) return [];
+		this.#reconcile(this.#observer.takeRecords());
+		return [...this.#indexed];
+	}
+
+	/**
+	 * The explicit page total, or null when counting assigned elements.
+	 * @returns {number|null} Total used by the pages CSS counter.
+	 */
+	get totalPages() {
+		return this.#totalPages;
+	}
+
+	/**
+	 * Publish a known total while only part of the document is connected.
+	 * @param {number|null} value Nonnegative integer, or null for automatic counting.
+	 * @returns {void}
+	 */
+	set totalPages(value) {
+		if (value !== null &amp;&amp; (!Number.isInteger(value) || value &lt; 0)) {
+			throw new TypeError("totalPages must be a nonnegative integer or null");
+		}
+		this.#totalPages = value;
+		this.#reconcile(this.#observer.takeRecords());
+		this.#updateCount();
+	}
+
+	/**
+	 * Wait for this document's Lit update, then the updateComplete promises of the
+	 * pages assigned at that point. The asynchronous wait does not block the main
+	 * thread or guarantee browser paint.
+	 *
+	 * @returns {Promise&lt;boolean>} This document's original Lit completion result;
+	 *   child boolean results are not combined.
+	 */
+	async getUpdateComplete() {
+		const result = await super.getUpdateComplete();
+		await Promise.all(this.pages.map((page) => page.updateComplete));
+		return result;
+	}
+
+	firstUpdated() {
+		this.#ready = true;
+		this.renderRoot.querySelector("slot").addEventListener("slotchange", () => {
+			this.#reconcile(this.#observer.takeRecords());
+			// Forwarded slots: their assignments can change without a light-DOM mutation.
+			if (this.querySelector(":scope > slot")) this.updatePageIndexes();
+		});
+		this.updatePageIndexes();
+	}
+
+	/**
+	 * Keep page indexes and positional states in slot order and publish the total.
+	 * Only the suffix starting at the first changed position needs reindexing.
+	 *
+	 * @returns {void}
+	 */
+	updatePageIndexes() {
+		if (!this.#ready) return;
+		this.#observer.takeRecords();
+		const pages = this.renderRoot.querySelector("slot").assignedElements({ flatten: true });
+		let first = 0;
+		while (first &lt; pages.length &amp;&amp; pages[first] === this.#indexed[first]) first++;
+		this.#indexed = pages;
+		this.#indexFrom(first);
+	}
+
+	/**
+	 * Index appended pages incrementally; other slot edits require reconciliation.
+	 *
+	 * @param {MutationRecord[]} records Pending light-DOM mutations.
+	 * @returns {void}
+	 */
+	#reconcile(records) {
+		if (!this.#ready) return;
+		const relevant = records.filter((record) => record.target === this ||
+			(record.type === "attributes" &amp;&amp; record.target.parentNode === this));
+		if (!relevant.length) return;
+		const appended = [];
+		for (const record of relevant) {
+			if (record.type !== "childList" || record.removedNodes.length || record.nextSibling ||
+				[...record.addedNodes].some((node) => node.localName === "slot")) {
+				this.updatePageIndexes();
+				return;
+			}
+			for (const node of record.addedNodes) {
+				if (node.nodeType === Node.ELEMENT_NODE &amp;&amp; !node.slot) appended.push(node);
+			}
+		}
+		const first = this.#indexed.length;
+		this.#indexed.push(...appended);
+		this.#indexFrom(first);
+	}
+
+	/**
+	 * Assign zero-based indexes and positional states to a changed suffix.
+	 * A page whose states came from `setPageStates()` keeps them: a resolver can
+	 * number sides from an origin other than the first slot, as a continued flow does.
+	 *
+	 * @param {number} first Zero-based position of the first page needing an index.
+	 * @returns {void}
+	 */
+	#indexFrom(first) {
+		for (let i = first; i &lt; this.#indexed.length; i++) {
+			const page = this.#indexed[i];
+			if (page.getAttribute("index") !== String(i)) page.setAttribute("index", String(i));
+			if (page.hasPageStates) continue;
+			page.first = i === 0;
+			page.recto = i % 2 === 0;
+			page.verso = i % 2 === 1;
+		}
+		this.#updateCount();
+	}
+
+	/**
+	 * Publish the total used by counter(pages), including explicitly supplied totals.
+	 *
+	 * @returns {void}
+	 */
+	#updateCount() {
+		const total = String(this.#totalPages ?? this.#indexed.length);
+		if (this.style.getPropertyValue("--paged-page-count") !== total) {
+			this.style.setProperty("--paged-page-count", total);
+		}
+	}
+
+	/**
+	 * Adds a new `&lt;paged-page>` to the document.
+	 * Indexing assigns first, recto, and verso from slot order.
+	 *
+	 * @param {Node} [content] - Content to append to the page.
+	 * @param {Object} [states] - Page name and caller-owned blank state.
+	 * @param {string} [states.name] - Page name.
+	 * @param {boolean} [states.blank] - Blank page state.
+	 * @returns {HTMLElement} The new page element.
+	 */
+	addPage(content, states = {}) {
+		const page = document.createElement("paged-page");
+		page.name = states.name ?? "";
+		page.blank = Boolean(states.blank);
+
+		if (content) page.appendChild(content);
+		this.appendChild(page);
+		this.#reconcile(this.#observer.takeRecords());
+		return page;
+	}
+
+	render() {
+		return html`&lt;slot>&lt;/slot>`;
+	}
+}
+
+// Registered from script because Chrome ignores `@property` in shadow roots.
+// Non-inherited: an inherited total restyles every page each time it changes.
+// WebKit needs it inherited, for the counters PagedPage sets inside each page.
+try {
+	CSS.registerProperty({
+		name: "--paged-page-count",
+		syntax: "&lt;integer>",
+		inherits: CSS.supports("font", "-apple-system-body"),
+		initialValue: "0",
+	});
+} catch (error) {
+	// Already registered in this realm: keep the existing definition.
+	if (error.name !== "InvalidModificationError") throw error;
+}
+
+customElements.define("paged-document", PagedDocument);
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="ComposedValues.html">ComposedValues</a></li><li><a href="Footnote.html">Footnote</a></li><li><a href="FootnoteCounterEvaluator.html">FootnoteCounterEvaluator</a></li><li><a href="Handler.html">Handler</a></li><li><a href="NamedStrings.html">NamedStrings</a></li><li><a href="PageCascade.html">PageCascade</a></li><li><a href="PageCounter.html">PageCounter</a></li><li><a href="PagedDocument.html">PagedDocument</a></li><li><a href="PagedMarginBox.html">PagedMarginBox</a></li><li><a href="PagedMarginContent.html">PagedMarginContent</a></li><li><a href="PagedMargins.html">PagedMargins</a></li><li><a href="PagedPage.html">PagedPage</a></li><li><a href="PagedPreview.html">PagedPreview</a></li><li><a href="PaginationContext.html">PaginationContext</a></li><li><a href="Paginator.html">Paginator</a></li><li><a href="PrintStyleSheet.html">PrintStyleSheet</a></li><li><a href="RunningElements.html">RunningElements</a></li><li><a href="Stamps.html">Stamps</a></li><li><a href="TargetCounters.html">TargetCounters</a></li><li><a href="TargetText.html">TargetText</a></li></ul><h3>Global</h3><ul><li><a href="global.html#DEFERRED">DEFERRED</a></li><li><a href="global.html#FLOAT">FLOAT</a></li><li><a href="global.html#GENERATED">GENERATED</a></li><li><a href="global.html#KEYWORDS">KEYWORDS</a></li><li><a href="global.html#MARGIN_BOXES">MARGIN_BOXES</a></li><li><a href="global.html#PASSES">PASSES</a></li><li><a href="global.html#REPLACED">REPLACED</a></li><li><a href="global.html#TRAILING_PSEUDO">TRAILING_PSEUDO</a></li><li><a href="global.html#addTokens">addTokens</a></li><li><a href="global.html#any">any</a></li><li><a href="global.html#apply">apply</a></li><li><a href="global.html#applyOperations">applyOperations</a></li><li><a href="global.html#atMediaRules">atMediaRules</a></li><li><a href="global.html#atPageRules">atPageRules</a></li><li><a href="global.html#attrValue">attrValue</a></li><li><a href="global.html#box">box</a></li><li><a href="global.html#breakBeforeBox">breakBeforeBox</a></li><li><a href="global.html#buildAtPageRules">buildAtPageRules</a></li><li><a href="global.html#buildDeclarations">buildDeclarations</a></li><li><a href="global.html#buildPagedSelector">buildPagedSelector</a></li><li><a href="global.html#buildPagedVariableDeclarations">buildPagedVariableDeclarations</a></li><li><a href="global.html#buildPagedVariableRules">buildPagedVariableRules</a></li><li><a href="global.html#cascadePageRule">cascadePageRule</a></li><li><a href="global.html#cascadeVarSides">cascadeVarSides</a></li><li><a href="global.html#classifyPrintMedia">classifyPrintMedia</a></li><li><a href="global.html#collectAllPageData">collectAllPageData</a></li><li><a href="global.html#collectOriginalStyleNodes">collectOriginalStyleNodes</a></li><li><a href="global.html#collectReferences">collectReferences</a></li><li><a href="global.html#collectRules">collectRules</a></li><li><a href="global.html#composedScope">composedScope</a></li><li><a href="global.html#config">config</a></li><li><a href="global.html#coreRules">coreRules</a></li><li><a href="global.html#counterOperations">counterOperations</a></li><li><a href="global.html#createPageProbe">createPageProbe</a></li><li><a href="global.html#createSourceState">createSourceState</a></li><li><a href="global.html#createWarner">createWarner</a></li><li><a href="global.html#createdCounters">createdCounters</a></li><li><a href="global.html#cssString">cssString</a></li><li><a href="global.html#decorateForFootnoteArea">decorateForFootnoteArea</a></li><li><a href="global.html#defaultPageSize">defaultPageSize</a></li><li><a href="global.html#dependsOnPosition">dependsOnPosition</a></li><li><a href="global.html#distinguishNested">distinguishNested</a></li><li><a href="global.html#elementSelector">elementSelector</a></li><li><a href="global.html#exitValue">exitValue</a></li><li><a href="global.html#expandBleed">expandBleed</a></li><li><a href="global.html#expandBoxSides">expandBoxSides</a></li><li><a href="global.html#extractPageData">extractPageData</a></li><li><a href="global.html#extractPagePrelude">extractPagePrelude</a></li><li><a href="global.html#extractPagePreludes">extractPagePreludes</a></li><li><a href="global.html#fetchStylesheet">fetchStylesheet</a></li><li><a href="global.html#findById">findById</a></li><li><a href="global.html#flowBoundaries">flowBoundaries</a></li><li><a href="global.html#followedSelector">followedSelector</a></li><li><a href="global.html#footnoteEntries">footnoteEntries</a></li><li><a href="global.html#footnotePseudo">footnotePseudo</a></li><li><a href="global.html#footnoteRules">footnoteRules</a></li><li><a href="global.html#generatedSelector">generatedSelector</a></li><li><a href="global.html#getMargin">getMargin</a></li><li><a href="global.html#hasAncestorIn">hasAncestorIn</a></li><li><a href="global.html#hasFootnoteIncrement">hasFootnoteIncrement</a></li><li><a href="global.html#isDisplayNone">isDisplayNone</a></li><li><a href="global.html#isHidden">isHidden</a></li><li><a href="global.html#isIdentifier">isIdentifier</a></li><li><a href="global.html#isPageSize">isPageSize</a></li><li><a href="global.html#listedMarginBoxes">listedMarginBoxes</a></li><li><a href="global.html#loadStylesheets">loadStylesheets</a></li><li><a href="global.html#lookupTarget">lookupTarget</a></li><li><a href="global.html#markKeywords">markKeywords</a></li><li><a href="global.html#matchNestedRules">matchNestedRules</a></li><li><a href="global.html#matchOccurrences">matchOccurrences</a></li><li><a href="global.html#opensFragment">opensFragment</a></li><li><a href="global.html#operates">operates</a></li><li><a href="global.html#operatesOnFootnote">operatesOnFootnote</a></li><li><a href="global.html#pageOperations">pageOperations</a></li><li><a href="global.html#pageSizeMediaRules">pageSizeMediaRules</a></li><li><a href="global.html#pagedHandlers">pagedHandlers</a></li><li><a href="global.html#parseNth">parseNth</a></li><li><a href="global.html#parseOccurrenceCall">parseOccurrenceCall</a></li><li><a href="global.html#parseTargetText">parseTargetText</a></li><li><a href="global.html#partStyledMarginBoxes">partStyledMarginBoxes</a></li><li><a href="global.html#printMediaFor">printMediaFor</a></li><li><a href="global.html#projectMarginDeclarations">projectMarginDeclarations</a></li><li><a href="global.html#pseudoText">pseudoText</a></li><li><a href="global.html#quoteCssString">quoteCssString</a></li><li><a href="global.html#reaches">reaches</a></li><li><a href="global.html#readFootnoteDisplay">readFootnoteDisplay</a></li><li><a href="global.html#readFootnotePolicy">readFootnotePolicy</a></li><li><a href="global.html#readMediaQuery">readMediaQuery</a></li><li><a href="global.html#ready">ready</a></li><li><a href="global.html#registerHandlers">registerHandlers</a></li><li><a href="global.html#registerStringSet">registerStringSet</a></li><li><a href="global.html#registered">registered</a></li><li><a href="global.html#removeOriginalStyles">removeOriginalStyles</a></li><li><a href="global.html#removeStyleAttribute">removeStyleAttribute</a></li><li><a href="global.html#resolveBleed">resolveBleed</a></li><li><a href="global.html#resolveEntries">resolveEntries</a></li><li><a href="global.html#resolveNesting">resolveNesting</a></li><li><a href="global.html#resolvePageContextData">resolvePageContextData</a></li><li><a href="global.html#resolvePageSize">resolvePageSize</a></li><li><a href="global.html#resolveRenderTo">resolveRenderTo</a></li><li><a href="global.html#resolveTarget">resolveTarget</a></li><li><a href="global.html#resumesSeveralFlows">resumesSeveralFlows</a></li><li><a href="global.html#safeMatches">safeMatches</a></li><li><a href="global.html#selectPerKeyword">selectPerKeyword</a></li><li><a href="global.html#serializeScalarCounters">serializeScalarCounters</a></li><li><a href="global.html#sourceDeclarations">sourceDeclarations</a></li><li><a href="global.html#sourceText">sourceText</a></li><li><a href="global.html#splitTopLevel">splitTopLevel</a></li><li><a href="global.html#stampGenerated">stampGenerated</a></li><li><a href="global.html#testsPageSize">testsPageSize</a></li><li><a href="global.html#toPhysicalSides">toPhysicalSides</a></li><li><a href="global.html#tokenize">tokenize</a></li><li><a href="global.html#unescapeIdentifier">unescapeIdentifier</a></li><li><a href="global.html#unquote">unquote</a></li><li><a href="global.html#usedFootnoteDisplay">usedFootnoteDisplay</a></li><li><a href="global.html#valueProperty">valueProperty</a></li><li><a href="global.html#walk">walk</a></li><li><a href="global.html#withCountersInScope">withCountersInScope</a></li><li><a href="global.html#withoutFootnote">withoutFootnote</a></li><li><a href="global.html#wrapInMedia">wrapInMedia</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Tue Dec 29 2026 14:58:17 GMT+0100 (Central European Standard Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
