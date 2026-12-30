@@ -24,9 +24,11 @@ C’est pourquoi, il y a six mois, nous avons mis à jour le site de paged.js po
 
 Tout n’est pas traduit. Nous n’avons pas vraiment envie de tout faire écrire et traduire par des machines. Mais on avance, morceau par morceau, et avec le nouveau Paged.js, on sait que la plupart de la documentation va devoir changer. 
 
-D’ailleurs, en parlant de documentation, nous en avons profité pour intégrer au code source la documentation au format JSDocs. Chaque fonction, chaque méthode décrit les entrées et sorties, ce qui nous permet de rendre plus explicite chaque bout de code pour les développeurs. Vous pouvez voir la  version pour paged.js 0.5 sur [https://pagedjs.org/devdocs](). 
+D’ailleurs, en parlant de documentation, nous en avons profité pour intégrer au code source la documentation au format JSDocs. Chaque fonction, chaque méthode décrit les entrées et sorties, ce qui nous permet de rendre plus explicite chaque bout de code pour les développeurs. Vous pouvez voir la  version pour paged.js 0.5 sur [https://pagedjs.org/devdocs/0-5/](/devdocs/0-5/). 
 
-Pour la version paged.js 1, nous utilisons documentation.js qui nous permet de décrire les types de nos méthodes directement dans le code (de manière un peu plus sémantique que jsdocs. Il est peu probable que cet espace soit un jour traduit, mais sait-on jamais.
+Pour la version paged.js 1 alpha, nous utilisons documentation.js qui nous permet de décrire les types de nos méthodes directement dans le code (de manière un peu plus sémantique que jsdocs. Vous la trouverez ici : [https://pagedjs.org/devdocs/1-0-alpha/](/devdocs/1-0-alpha/)
+
+Il est peu probable que cet espace soit un jour traduit, mais sait-on jamais.
 
 Pour finir, sur toutes les pages du site qui n’ont pas encore de traduction, nous invitons à participer à celle-ci. Mais comme nous ne souhaitons pas non plus devoir gérer une quantité de code produit avec des LLM, nous préférons faire connaissances avec les participants avant de voir s’ouvrir quantité de pull request. Aussi, si vous souhaitez donner un coup de main, envoyez un mail et on sera ravi de vous accompagner.
 

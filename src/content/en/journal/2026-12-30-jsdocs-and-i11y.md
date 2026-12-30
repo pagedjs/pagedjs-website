@@ -22,7 +22,7 @@ So this is it, paged.js website is now updates (it’s been tested for the last 
 
 Not everything is translated yet, but we’re getting into that piece by piece. And with the new paged.js most of the documentation will need to be updated anyway. And since we ’re  talking about documentation, we also did some work to implement jsdocs generation for most of the functions and methods, making it easier to look into the code for developers. 
 
-The reference doc for 0.5 is available on https://pagedjs.org/devdocs, but we manage to add this to paged.js 1.0 alpha (you’ll be able to go through it on https://pagedjs.org/1.0.0-alpha/devdocs). 
+The reference doc for 0.5 is available on [https://pagedjs.org/devdocs/0-5/](https://pagedjs.org/devdocs/0-5/), but we manage to add this to paged.js 1.0 alpha (you’ll be able to go through it on [/devdocs/1-0-alpha/]()). 
 
 The docs for 1.0 alpha is made with documentation.js but it does basically what jsdocs is doing: creating a huge reference list of all the code that exists in paged.js, which is the beginning of the documentation for the new paged.js that will be updated over 2027.  There is very little luck that this get translated later on, as the documentation tends to live in english, but we may find a way if one of you want to work on this.
 
