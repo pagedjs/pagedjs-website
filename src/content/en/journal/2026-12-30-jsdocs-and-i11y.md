@@ -8,7 +8,7 @@ intro: "We updated paged.js website a while ago, and it’s time we make a few w
 
 Paged.js has been an international project from the beginning.
 
-When Fred and I were part of Coko, i was in the south of France, he was in the south of the USA, Adam was in New Zealand, and the team was all around the world between India, Greece, Netherland, Kenya, South Africa, and so on.
+When Fred and I were part of Coko, i was France, he was in the US, Adam was in New Zealand, and the team was all around the world between India, Greece, Netherland, Kenya, South Africa, and so on.
 
 And while we were all able to work together because we were using english as a main lang (sometimes it was our own english), we figured out over the years that informations is not the only thing that go through the words and the sentences we make.
 
